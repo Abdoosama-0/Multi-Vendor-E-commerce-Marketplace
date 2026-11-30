@@ -1,0 +1,264 @@
+require('dotenv').config()
+const User=require('../models/user')
+const Store=require('../models/store')
+const { resolveUser } = require('../Middleware/authMiddleware')
+const passport=require('passport')
+
+const bcrypt=require('bcrypt')
+const validator = require('validator');
+const redis = require('../config/redis')
+const crypto = require("crypto");
+const {transporter, sendEmailWithLink } = require("../config/email");
+const nodemailer = require("nodemailer");
+
+//=========================================
+const jwt=require('jsonwebtoken');
+const { error } = require('console');
+
+
+//=========================================================================
+
+const localLogin = (req, res, next) => {
+  passport.authenticate('local', { session: false }, async(err, user, info) => {
+    
+      if (err) return res.status(500).json({ message: "Server error", error: err }) 
+      if (!user) return res.status(401).json({ message: info?.message|| "Invalid username or password" }) //err
+
+        const cart=req.body.cart||[]
+      
+      const editUser =await User.findById(user._id)
+      if (!editUser) return res.status(401).json({ message: "User not found" })
+const mergedCart = [...editUser.cart, ...cart];
+const uniqueCart = Array.from(
+  new Map(
+    mergedCart.map((item) => [
+      typeof item.productId === 'object' ? item.productId._id.toString() : item.productId.toString(),
+      { 
+        productId: typeof item.productId === 'object' ? item.productId._id : item.productId,
+        quantity: item.quantity 
+      }
+    ])
+  ).values()
+);
+
+editUser.cart = uniqueCart;
+await editUser.save();
+
+       const Payload={userID:user._id.toString(),role:user.role}
+      
+      const accessToken = jwt.sign(Payload, process.env.SECRET_TOKEN);
+      
+   
+      res.cookie("access_token", accessToken, { httpOnly: true, secure: true,sameSite: "none" , maxAge: 1000 * 60 * 60 * 24 * 365 * 100}); 
+//d
+      return res.json({message:'welcome ', isAdmin:user.isAdmin, role:user.role ,accessToken})
+  })(req, res, next)
+}
+
+const register = async (req, res) => {
+  try {
+    const { name, email, username, password, phone } = req.body;
+
+    if (!name || !email || !username || !password || !phone) {
+      return res.status(400).json({ message: "Complete all fields" });
+    }
+
+    if (!validator.isEmail(email)) {
+      return res.status(400).json({ message: "Invalid email" });
+    }
+
+    if (await User.findOne({ email })) {
+      return res.status(400).json({ message: "Email already used" });
+    }
+
+    if (await User.findOne({ username })) {
+      return res.status(400).json({ message: "Username already used" });
+    }
+
+    if (!validator.isStrongPassword(password)) {
+      return res.status(400).json({ message: "Weak password" });
+    }
+
+    // ================= OTP =================
+    const otp = crypto.randomInt(100000, 999999).toString();
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Save in Redis
+    await redis.set(
+      `OTP:${email}`,
+      JSON.stringify({
+        otp,
+        name,
+        username,
+        email,
+        password: hashedPassword,
+        phone,
+      }),
+      "EX",
+      300
+    );
+
+    // ================= SEND EMAIL =================
+    const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS
+    }
+  });
+  await transporter.sendMail({
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Verify your email",
+    text: `Your verification code is: ${otp}`
+  });
+//===========================================
+    return res.status(200).json({
+      message: "OTP sent to email successfully",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+const verifyOtp = async (req, res) => {
+  const { email, otp } = req.body;
+  const userDataB = await redis.get(`OTP:${email}`);
+  if (!userDataB) {
+    return res.status(400).json({ message: "OTP expired or not found" });
+  }
+  const userData = JSON.parse(userDataB);
+
+
+  if (userData.otp !== otp) {
+    return res.status(400).json({ message: "Invalid OTP" });
+  }
+
+
+  const newUser = new User({
+    phone:userData.phone,
+    name: userData.name,
+    email: userData.email,
+    username: userData.username,
+    password: userData.password
+  });
+  await newUser.save();
+
+
+  await redis.del(`OTP:${email}`); 
+
+  res.json({ message: "Email verified and registration completed successfully. Please login." });
+};
+
+const forgetPassword = async (req, res) => {
+  const { email } = req.body
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+  const isUser = await User.findOne({email})
+  if (!isUser){
+  return res.status(404).json({message:"email not found"})
+}  
+const token = crypto.randomBytes(32).toString("hex");
+await redis.set(
+  `reset:${token}`,
+  email,
+  'EX',
+  60 * 3 
+);
+
+
+const subject = "Reset password";
+const linkText = "click here to Reset password";
+const linkUrl = `${process.env.FRONT_URL}/auth/recreatePassword?token=${token}`;
+
+const response = await sendEmailWithLink(email, subject, linkText, linkUrl);
+
+if (response.success) {
+  return res.status(200).json({ message: "Email sent successfully. If you do not see it in your inbox, please check your spam or junk folder." });
+} else {
+  console.log(response.error)
+  return res.status(500).json({ message: "Failed to send email"  ,error:response.error});
+  
+}
+}
+
+const recreatePassword = async (req, res) => {
+  const { token } = req.query;
+  if (!token) {
+    return res.status(400).json({ message: "Token is required" });
+  }
+  const email = await redis.get(`reset:${token}`);
+  if (!email) {
+    return res.status(400).json({ message: "Invalid or expired token" });
+  }
+
+
+  const { newPassword } = req.body
+
+
+  const user = await User.findOne({ email });
+  if (!user) {
+    return res.status(400).json({ message: "Email not found" });
+  }
+
+  //===================================================================check password=============================================
+  if (!validator.isStrongPassword(newPassword)) {
+    return res.status(400).json({ message: "Password must be at least 8 characters long and include at least 1 lowercase letter, 1 uppercase letter, 1 number, and 1 special character." })
+  }
+  //================================================================================================================
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+  user.password = hashedPassword;
+  await user.save();
+  await redis.del(`reset:${token}`); 
+
+  return res.status(200).json({ message: "password recreated successfully, go back to login page" })
+
+}
+
+//=========================================================================
+const googleAuth = passport.authenticate("google", { scope: ["profile", "email"] });
+//----------
+const googleAuthCallback = async (req, res, next) => {
+  passport.authenticate("google", { session: false }, async (err, user, info) => {
+    if (err ) {
+      console.log(err)
+      return res.status(400).json({ message: "Google authentication failed" });
+    }
+  if ( !user) {
+      return res.status(400).json({ message: "Google authentication failed1" });
+    }
+
+
+    //==========================================
+ const payload = { userID: user._id.toString(), role: user.role };
+      
+      const accessToken = jwt.sign(payload, process.env.SECRET_TOKEN);
+      
+   
+      res.cookie("access_token", accessToken, { httpOnly: true, secure: false }); 
+
+    //==========================================
+    return res.redirect('http://localhost:3000/')
+
+
+
+  })(req, res, next);
+};
+
+
+
+// Always answered from the database so a changed role / approved store shows up immediately.
+const isAuth = async (req, res) => {
+  const user = await resolveUser(req, res)
+  if (!user) return
+  const store = await Store.findOne({ owner: user._id }).select('name slug status rejectionReason logo')
+  return res.status(200).json({
+    message: "authenticated",
+    isAdmin: user.role === 'SUPER_ADMIN',
+    user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    store: store || null,
+  })
+};
+
+module.exports={register,localLogin,verifyOtp,forgetPassword,recreatePassword,isAuth,googleAuth, googleAuthCallback}

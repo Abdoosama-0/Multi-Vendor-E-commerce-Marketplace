@@ -1,0 +1,117 @@
+const { sendMail } = require('../config/email')
+const templates = require('./emailTemplates')
+const User = require('../models/user')
+const PlatformSettings = require('../models/platformSettings')
+const { ROLES } = require('../config/constants')
+
+/*
+ * Domain-level notifications. Each function returns { success, error } and
+ * never throws, so a mail outage can never break the request that triggered it.
+ */
+
+const safe = async (fn) => {
+  try {
+    return await fn()
+  } catch (error) {
+    console.error('notification failed:', error.message)
+    return { success: false, error }
+  }
+}
+
+// Priority: SUPER_ADMIN_EMAIL env, then the platform setting, then every SUPER_ADMIN account.
+const adminRecipients = async () => {
+  const set = new Set()
+  if (process.env.SUPER_ADMIN_EMAIL) {
+    process.env.SUPER_ADMIN_EMAIL.split(',').forEach((e) => e.trim() && set.add(e.trim()))
+  }
+  if (!set.size) {
+    const settings = await PlatformSettings.get()
+    if (settings.adminNotificationEmail) set.add(settings.adminNotificationEmail)
+  }
+  if (!set.size) {
+    const admins = await User.find({ role: ROLES.SUPER_ADMIN }).select('email')
+    admins.forEach((a) => a.email && set.add(a.email))
+  }
+  return [...set]
+}
+
+const notifyAdminNewApplication = (store, owner) =>
+  safe(async () => {
+    const to = await adminRecipients()
+    const reviewUrl = `${templates.frontUrl()}/admin/stores/${store._id}`
+    const mail = templates.newStoreApplication({ store, owner, reviewUrl })
+    return sendMail({ to, ...mail })
+  })
+
+const notifyOwnerApproved = (store, owner) =>
+  safe(() =>
+    sendMail({
+      to: owner.email,
+      ...templates.storeApproved({
+        store,
+        owner,
+        dashboardUrl: `${templates.frontUrl()}/dashboard`,
+        storeUrl: `${templates.frontUrl()}/${store.slug}`,
+      }),
+    })
+  )
+
+const notifyOwnerRejected = (store, owner, reason) =>
+  safe(() =>
+    sendMail({
+      to: owner.email,
+      ...templates.storeRejected({ store, owner, reason, reapplyUrl: `${templates.frontUrl()}/create-store` }),
+    })
+  )
+
+const notifyOwnerSuspended = (store, owner, reason) =>
+  safe(() => sendMail({ to: owner.email, ...templates.storeSuspended({ store, owner, reason }) }))
+
+const notifyOwnerReactivated = (store, owner) =>
+  safe(() =>
+    sendMail({
+      to: owner.email,
+      ...templates.storeReactivated({ store, owner, dashboardUrl: `${templates.frontUrl()}/dashboard` }),
+    })
+  )
+
+// orders: [{ order, store, owner }] – one entry per store taking part in the checkout.
+const notifyOrderPlaced = (customer, entries) =>
+  safe(async () => {
+    await Promise.allSettled(
+      entries.map(({ order, store, owner }) =>
+        sendMail({
+          to: owner.email,
+          ...templates.newOrderForSeller({
+            store,
+            owner,
+            order,
+            customer,
+            ordersUrl: `${templates.frontUrl()}/dashboard/orders`,
+          }),
+        })
+      )
+    )
+    return sendMail({
+      to: customer.email,
+      ...templates.orderConfirmation({
+        customer,
+        ordersUrl: `${templates.frontUrl()}/userOrders`,
+        orders: entries.map(({ order, store }) => ({
+          storeName: store.name,
+          products: order.products,
+          totalPrice: order.totalPrice,
+        })),
+      }),
+    })
+  })
+
+module.exports = {
+  adminRecipients,
+  notifyAdminNewApplication,
+  notifyOwnerApproved,
+  notifyOwnerRejected,
+  notifyOwnerSuspended,
+  notifyOwnerReactivated,
+  notifyOrderPlaced,
+}
