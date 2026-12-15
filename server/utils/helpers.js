@@ -1,7 +1,10 @@
+// Small helper functions used in many places
 const mongoose = require('mongoose')
 
+// Escapes search text before using it in a Regex
 const escapeRegex = (s = '') => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+// Escapes text before putting it in HTML (prevents code injection)
 const escapeHtml = (s = '') =>
   String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -11,6 +14,7 @@ const escapeHtml = (s = '') =>
     .replace(/'/g, '&#39;')
 
 // Unicode aware so Arabic product titles still produce a readable slug.
+// Turns a title into a URL-friendly slug (supports Arabic)
 const slugify = (text = '') =>
   String(text)
     .normalize('NFKD')
@@ -22,6 +26,7 @@ const slugify = (text = '') =>
 
 const STORE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+// Calculates page number, page size and items to skip (pagination)
 const parsePaging = (query, defaultLimit = 20, maxLimit = 50) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1)
   const limit = Math.min(Math.max(parseInt(query.limit, 10) || defaultLimit, 1), maxLimit)
@@ -29,6 +34,7 @@ const parsePaging = (query, defaultLimit = 20, maxLimit = 50) => {
 }
 
 // A malformed ObjectId would surface as a 500 CastError. Reject it up front as a 400.
+// Rejects the request if the ID in the URL is malformed
 const validateObjectId = (...names) => (req, res, next) => {
   for (const name of names) {
     if (!mongoose.isValidObjectId(req.params[name])) {
@@ -40,6 +46,7 @@ const validateObjectId = (...names) => (req, res, next) => {
 
 // Best-effort removal of files multer already pushed to Cloudinary when the
 // request is rejected afterwards.
+// Deletes uploaded images from Cloudinary when the request is rejected after upload
 const cleanupUploads = async (files) => {
   try {
     const list = Array.isArray(files) ? files : Object.values(files || {}).flat()
@@ -53,6 +60,7 @@ const cleanupUploads = async (files) => {
   }
 }
 
+// Checks whether the error is a duplicate value in the database
 const isDuplicateKey = (err) => err && (err.code === 11000 || err.code === 11001)
 
 module.exports = {

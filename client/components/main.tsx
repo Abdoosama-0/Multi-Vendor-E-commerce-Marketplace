@@ -1,7 +1,9 @@
+// Main section at the top of the home page
 
 import React from 'react'
 import Link from 'next/link'
 
+// Shows the slider or the welcome heading
 const Main = () => {
   return (
     <div className="relative min-h-screen w-full overflow-hidden">

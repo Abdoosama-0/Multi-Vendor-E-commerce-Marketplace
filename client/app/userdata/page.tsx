@@ -1,3 +1,4 @@
+// User account page: profile and addresses
 'use client'
 import { useEffect, useState } from "react";
 import UserMainData from "./components/userMainData";
@@ -5,11 +6,13 @@ import UserAddresses from "./components/userAddresses";
 import ErrorMessage from "@/components/errorMessage";
 import Loading from "@/components/loading";
 
+// Shows the account data
 export default function UserData() {
   const [message, setMessage] = useState<string>("")
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<userData | null>(null)
 
+  // Loads the user data
   const getUserData = async () => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/userData`, {
@@ -36,6 +39,7 @@ export default function UserData() {
     }
   }
 
+  // Loads the data when the page opens
   useEffect(() => {
     getUserData();
   }, []);

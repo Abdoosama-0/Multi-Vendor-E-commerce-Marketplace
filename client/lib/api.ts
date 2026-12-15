@@ -1,3 +1,4 @@
+// Server request helpers and shared data types
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 
@@ -6,6 +7,7 @@ export const API = process.env.NEXT_PUBLIC_API_URL
 export type ApiResult<T = any> = { ok: boolean; status: number; data: T }
 
 /** fetch wrapper: always sends the session cookie; pass `form` for multipart uploads. */
+// Sends a request to the server and returns the result without throwing
 export async function api<T = any>(
   path: string,
   opts: { method?: string; body?: unknown; form?: FormData } = {}
@@ -29,12 +31,14 @@ export async function api<T = any>(
 }
 
 /** GET helper with loading / error state. Pass null to skip fetching. */
+// Hook that loads data from the server with loading and error state
 export function useFetch<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   const [loading, setLoading] = useState(path !== null)
   const [tick, setTick] = useState(0)
 
+  // Runs the load whenever the path changes
   useEffect(() => {
     if (path === null) return
     let alive = true
@@ -54,6 +58,7 @@ export function useFetch<T = any>(path: string | null) {
     }
   }, [path, tick])
 
+  // Reloads the data
   const reload = useCallback(() => setTick((t) => t + 1), [])
   return { data, error, loading, reload, setData }
 }
@@ -89,4 +94,5 @@ export type ProductT = {
 export const PLACEHOLDER_IMG =
   'https://www.shutterstock.com/image-vector/default-image-icon-vector-missing-600nw-2079504220.jpg'
 
+// Formats a price in Egyptian pounds
 export const money = (n: number) => `${Number(n || 0).toLocaleString()} EGP`

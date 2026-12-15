@@ -1,3 +1,4 @@
+// Root layout for every page (navbar, footer and font)
 import type { Metadata } from "next";
 
 import "./globals.css";
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
   }
 };
 
+// Wraps each page with the shared parts
 export default function RootLayout({
   children,
 }: Readonly<{

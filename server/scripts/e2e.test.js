@@ -1,9 +1,10 @@
+// End-to-end API test on a throwaway local database (it is wiped before the test starts)
 /*
  * End-to-end check of the multi-store API against a THROWAWAY local MongoDB.
  *   MONGODB_URI=mongodb://127.0.0.1:27555/mm_test node scripts/e2e.test.js
  * Refuses to run against anything but localhost. Emails are disabled by blanking credentials.
  */
-const { spawn, spawnSync } = require('child_process')
+const { spawn } = require('child_process')
 const path = require('path')
 const mongoose = require('mongoose')
 const jwt = require('jsonwebtoken')
@@ -29,10 +30,12 @@ const env = {
 
 let pass = 0
 let fail = 0
+// Records each check as passed or failed
 const check = (name, cond, extra) => {
   if (cond) { pass++; console.log('  ok  ', name) } else { fail++; console.log('  FAIL', name, extra !== undefined ? JSON.stringify(extra) : '') }
 }
 
+// Sends a request to the server as a given user
 const call = async (method, url, { as, body } = {}) => {
   const headers = {}
   if (as) headers.Cookie = `access_token=${jwt.sign({ userID: String(as) }, 'test-secret')}`
@@ -43,47 +46,40 @@ const call = async (method, url, { as, body } = {}) => {
   return { status: r.status, json }
 }
 
+// Main run: seeds data, starts the server, then runs the checks
 ;(async () => {
   await mongoose.connect(URI)
   await mongoose.connection.dropDatabase()
   const db = mongoose.connection.db
+  // Creates a new ID
   const oid = () => new mongoose.Types.ObjectId()
 
-  // ---- legacy (single-store) data, exactly the old schema shape ----
+  // ---- seed data ----
   const adminId = oid(), custId = oid(), cust2Id = oid(), applicantId = oid(), ownerBId = oid()
-  const mkUser = (_id, name, extra = {}) => ({ _id, name, email: `${name}@t.local`, username: name, phone: '0100', addresses: [], cart: [], isBanned: false, ...extra })
+  // Builds a test user
+  const mkUser = (_id, name, role = 'CUSTOMER') => ({ _id, name, email: `${name}@t.local`, username: name, phone: '0100', addresses: [], cart: [], isBanned: false, role })
   await db.collection('users').insertMany([
-    mkUser(adminId, 'admin', { isAdmin: true }),
-    mkUser(custId, 'cust1', { isAdmin: false }),
-    mkUser(cust2Id, 'cust2', { isAdmin: false }),
-    mkUser(applicantId, 'applicant', { isAdmin: false }),
-    mkUser(ownerBId, 'ownerb', { isAdmin: false }),
+    mkUser(adminId, 'admin', 'SUPER_ADMIN'),
+    mkUser(custId, 'cust1'),
+    mkUser(cust2Id, 'cust2'),
+    mkUser(applicantId, 'applicant'),
+    mkUser(ownerBId, 'ownerb'),
   ])
+  const now = new Date()
+  // Builds a test store
+  const mkStore = (owner, name, slug, status) => ({ _id: oid(), owner, name, slug, status, logo: 'l.png', coverImage: 'c.png', description: 'A great store', specialization: 'Electronics', contact: { email: 'a@b.co' }, submittedAt: now, createdAt: now, updatedAt: now, rejectionReason: '', suspensionReason: '', isFeatured: false })
+  const defStore = mkStore(adminId, 'Muscular', 'muscular', 'APPROVED')
+  await db.collection('stores').insertOne(defStore)
   const catId = oid()
-  await db.collection('categories').insertOne({ _id: catId, name: 'Protein', description: 'd', categoryPhoto: 'x', createdBy: adminId })
-  await db.collection('categories').createIndex({ name: 1 }, { unique: true })
-  const legacyProd = oid()
+  await db.collection('categories').insertOne({ _id: catId, store: defStore._id, name: 'Protein', description: 'd', categoryPhoto: 'x', createdBy: adminId })
+  const seedProd = oid()
+  // Builds a test product
+  const mkProduct = (_id, slug, price, quantity) => ({ _id, store: defStore._id, slug, title: 'Whey Gold', price, details: 'x', category: catId, quantity, imageUrls: ['a.jpg'], isDeleted: false })
   await db.collection('products').insertMany([
-    { _id: legacyProd, title: 'Whey Gold', price: 100, details: 'x', category: 'Protein', quantity: 10, imageUrls: ['a.jpg'], isDeleted: false },
-    { _id: oid(), title: 'Whey Gold', price: 120, category: 'Protein', quantity: 3, imageUrls: ['b.jpg'], isDeleted: false },
+    mkProduct(seedProd, 'whey-gold', 100, 10),
+    mkProduct(oid(), 'whey-gold-2', 120, 3),
   ])
-  await db.collection('orders').insertOne({ _id: oid(), userId: custId, products: [{ productId: legacyProd, quantity: 2 }], status: 'pending', totalPrice: 200, totalQuantity: 2, address: { government: 'g', city: 'c', area: 'a' } })
-
-  console.log('migration')
-  const mig = () => spawnSync('node', [path.join(__dirname, 'migrateToMultiStore.js')], { env, encoding: 'utf8' })
-  let m = mig()
-  check('migration run 1 exits 0', m.status === 0, m.stderr || m.stdout)
-  m = mig()
-  check('migration is idempotent (run 2 exits 0)', m.status === 0, m.stderr || m.stdout)
-  check('admin -> SUPER_ADMIN', (await db.collection('users').findOne({ _id: adminId })).role === 'SUPER_ADMIN')
-  check('customer -> CUSTOMER', (await db.collection('users').findOne({ _id: custId })).role === 'CUSTOMER')
-  check('exactly one default store', (await db.collection('stores').countDocuments()) === 1)
-  const defStore = await db.collection('stores').findOne({})
-  const prods = await db.collection('products').find().toArray()
-  check('products have store, slug, ObjectId category', prods.every((p) => String(p.store) === String(defStore._id) && p.slug && String(p.category) === String(catId)))
-  check('duplicate titles get unique slugs', new Set(prods.map((p) => p.slug)).size === 2, prods.map((p) => p.slug))
-  const ord = await db.collection('orders').findOne({})
-  check('order got store + snapshot', String(ord.store) === String(defStore._id) && ord.products[0].title === 'Whey Gold' && ord.products[0].price === 100)
+  await db.collection('orders').insertOne({ _id: oid(), userId: custId, store: defStore._id, products: [{ productId: seedProd, store: defStore._id, title: 'Whey Gold', price: 100, quantity: 2 }], status: 'pending', totalPrice: 200, totalQuantity: 2, address: { government: 'g', city: 'c', area: 'a' } })
 
   // ---- start server ----
   const srv = spawn('node', ['index.js'], { cwd: path.join(__dirname, '..'), env, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -93,7 +89,7 @@ const call = async (method, url, { as, body } = {}) => {
   try {
     console.log('public marketplace')
     let r = await call('GET', '/stores')
-    check('lists the approved default store', r.status === 200 && r.json.stores.length === 1 && r.json.stores[0].slug === 'muscular', r)
+    check('lists the approved store', r.status === 200 && r.json.stores.length === 1 && r.json.stores[0].slug === 'muscular', r)
     check('public store payload hides owner', r.json.stores[0].owner === undefined)
     r = await call('GET', '/stores/muscular')
     check('store page + categories', r.status === 200 && r.json.categories.length === 1 && r.json.categories[0].productCount === 2, r.json)
@@ -126,8 +122,6 @@ const call = async (method, url, { as, body } = {}) => {
     r = await call('POST', '/stores/apply', { as: applicantId, body: { name: 'x' } })
     check('apply without files/valid fields -> 400 with field errors', r.status === 400 && r.json.errors && r.json.errors.name && r.json.errors.logo, r.json)
     // insert pending stores directly (image upload needs Cloudinary)
-    const now = new Date()
-    const mkStore = (owner, name, slug, status) => ({ _id: oid(), owner, name, slug, status, logo: 'l.png', coverImage: 'c.png', description: 'A great store', specialization: 'Electronics', contact: { email: 'a@b.co' }, submittedAt: now, createdAt: now, updatedAt: now, rejectionReason: '', suspensionReason: '', isFeatured: false })
     const sA = mkStore(applicantId, 'Gadget Hub', 'gadget-hub', 'PENDING')
     const sB = mkStore(ownerBId, 'Fashion B', 'fashion-b', 'PENDING')
     await db.collection('stores').insertMany([sA, sB])
@@ -222,7 +216,7 @@ const call = async (method, url, { as, body } = {}) => {
     r = await call('GET', '/getUserOrders/all', { as: cust2Id })
     check("customer 2 cannot see customer 1's orders", r.json.orders.length === 0)
     r = await call('GET', '/getUserOrders/all', { as: custId })
-    check('customer 1 sees own orders (3 incl. legacy)', r.json.orders.length === 3, r.json.orders.length)
+    check('customer 1 sees own orders (3 incl. seeded)', r.json.orders.length === 3, r.json.orders.length)
     r = await call('PATCH', `/cancelOrder/${oD._id}`, { as: cust2Id })
     check("customer 2 cannot cancel customer 1's order (404)", r.status === 404)
     r = await call('PATCH', `/seller/orders/${oA._id}/status`, { as: applicantId, body: { status: 'delivered' } })

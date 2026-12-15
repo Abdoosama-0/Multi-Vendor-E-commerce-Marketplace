@@ -1,3 +1,4 @@
+// Edit address modal
 'use client'
 
 interface editAddressProps {
@@ -7,7 +8,9 @@ interface editAddressProps {
   setCurrentEditAddress: (arg0: address) => void
 }
 
+// Renders the address edit form
 export default function EditAddress({ currentEditAddress, setCurrentEditAddress, setClicked, clicked }: editAddressProps) {
+  // Saves the changes
   const updateAddress = async (e: React.MouseEvent<HTMLButtonElement>, currentEditAddress: address, selectedAddressID: string) => {
     e.preventDefault();
     try {
@@ -33,6 +36,7 @@ export default function EditAddress({ currentEditAddress, setCurrentEditAddress,
     }
   }
 
+  // Updates an address field value
   const updateField = (field: string, value: string | number) => {
     setCurrentEditAddress({
       ...currentEditAddress,

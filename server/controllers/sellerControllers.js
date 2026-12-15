@@ -15,10 +15,12 @@ const { escapeRegex, slugify, parsePaging, cleanupUploads, isDuplicateKey } = re
 const { validateStoreInput, checkStoreUniqueness } = require('../services/storeValidation')
 
 const MAX_IMAGES = 8
+// Checks that the string is a valid ID
 const isObjectId = (v) => /^[a-f\d]{24}$/i.test(String(v))
 
 // ================================ overview ================================
 
+// Store dashboard statistics
 const getOverview = async (req, res) => {
   const store = req.store._id
   const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
@@ -69,6 +71,7 @@ const getOverview = async (req, res) => {
 
 // ================================ categories ================================
 
+// Returns the store's categories
 const getCategories = async (req, res) => {
   const categories = await Category.aggregate([
     { $match: { store: req.store._id } },
@@ -87,6 +90,7 @@ const getCategories = async (req, res) => {
   res.json({ message: 'All categories', categories })
 }
 
+// Adds a new category
 const addCategory = async (req, res) => {
   const name = String(req.body.name || '').trim()
   const description = String(req.body.description || '').trim()
@@ -110,6 +114,7 @@ const addCategory = async (req, res) => {
   }
 }
 
+// Updates a category
 const updateCategory = async (req, res) => {
   const category = await Category.findOne({ _id: req.params.id, store: req.store._id })
   if (!category) {
@@ -134,6 +139,7 @@ const updateCategory = async (req, res) => {
   res.json({ message: 'Category updated successfully', category })
 }
 
+// Deletes a category (only if it has no products)
 const deleteCategory = async (req, res) => {
   const category = await Category.findOne({ _id: req.params.id, store: req.store._id })
   if (!category) return res.status(404).json({ message: 'Category not found' })
@@ -146,6 +152,7 @@ const deleteCategory = async (req, res) => {
 
 // ================================ products ================================
 
+// Generates a product slug that is unique within the store
 const uniqueProductSlug = async (storeId, title, excludeId) => {
   const base = slugify(title) || 'product'
   let slug = base
@@ -157,9 +164,11 @@ const uniqueProductSlug = async (storeId, title, excludeId) => {
   return slug
 }
 
+// Validates product data before adding or updating
 const validateProductFields = async (req, body, { partial } = {}) => {
   const errors = {}
   const values = {}
+  // Checks whether this field was sent
   const has = (k) => body[k] !== undefined
 
   if (!partial || has('title')) {
@@ -188,6 +197,7 @@ const validateProductFields = async (req, body, { partial } = {}) => {
   return { errors, values }
 }
 
+// Lists the store's products (active or deleted) with search and filtering
 const listProducts = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 20, 100)
   const query = { store: req.store._id, isDeleted: req.path.endsWith('/deleted') }
@@ -206,12 +216,14 @@ const listProducts = async (req, res) => {
   res.json({ products, currentPage: page, totalPages: Math.ceil(total / limit), totalProducts: total, deletedProductsCount })
 }
 
+// Returns one of the store's products
 const getProduct = async (req, res) => {
   const product = await Product.findOne({ _id: req.params.id, store: req.store._id }).populate('category', 'name')
   if (!product) return res.status(404).json({ message: 'Product not found' })
   res.json(product)
 }
 
+// Adds a new product
 const addProduct = async (req, res) => {
   const images = (req.files || []).map((f) => f.path)
   const { errors, values } = await validateProductFields(req, req.body)
@@ -236,6 +248,7 @@ const addProduct = async (req, res) => {
   }
 }
 
+// Updates a product and its images
 const editProduct = async (req, res) => {
   const product = await Product.findOne({ _id: req.params.id, store: req.store._id })
   if (!product) {
@@ -274,6 +287,7 @@ const editProduct = async (req, res) => {
   res.json({ product })
 }
 
+// Updates the stock quantity
 const updateStock = async (req, res) => {
   const quantity = Number(req.body.quantity)
   if (!Number.isInteger(quantity) || quantity < 0) return res.status(400).json({ message: 'Quantity must be a whole number, 0 or more' })
@@ -286,6 +300,7 @@ const updateStock = async (req, res) => {
   res.json({ message: 'Stock updated', product })
 }
 
+// Deletes a product (soft delete, can be restored)
 const deleteProduct = async (req, res) => {
   const product = await Product.findOneAndUpdate(
     { _id: req.params.id, store: req.store._id, isDeleted: false },
@@ -295,6 +310,7 @@ const deleteProduct = async (req, res) => {
   res.json({ message: 'The product has been successfully deleted.' })
 }
 
+// Restores a deleted product
 const restoreProduct = async (req, res) => {
   const quantity = Number(req.body.quantity)
   if (!Number.isInteger(quantity) || quantity < 1) return res.status(400).json({ message: 'you must choose quantity ' })
@@ -308,6 +324,7 @@ const restoreProduct = async (req, res) => {
 
 // ================================= orders =================================
 
+// Lists the store's orders
 const getOrders = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 20, 100)
   const query = { store: req.store._id }
@@ -323,6 +340,7 @@ const getOrders = async (req, res) => {
   res.json({ message: 'all orders', orders, currentPage: page, totalPages: Math.ceil(total / limit), totalOrders: total })
 }
 
+// Returns the details of a single order
 const getOrder = async (req, res) => {
   const order = await Order.findOne({ _id: req.params.id, store: req.store._id })
     .populate('userId', 'name email phone')
@@ -331,6 +349,7 @@ const getOrder = async (req, res) => {
   res.json({ message: 'order found', order })
 }
 
+// Changes the order status; stock is returned if cancelled
 const updateOrderStatus = async (req, res) => {
   const { status } = req.body || {}
   if (!ORDER_STATUSES.includes(status)) {
@@ -358,13 +377,16 @@ const updateOrderStatus = async (req, res) => {
 
 // ================================ settings ================================
 
+// Returns the store settings
 const getStoreSettings = async (req, res) => {
   const store = await Store.findById(req.store._id).select('-adminNotification -reviewedBy')
   res.json({ store })
 }
 
+// Updates the store settings
 const updateStoreSettings = async (req, res) => {
   const files = req.files || {}
+  // Rejects the request and deletes the uploaded images
   const fail = async (status, payload) => {
     await cleanupUploads(files)
     return res.status(status).json(payload)

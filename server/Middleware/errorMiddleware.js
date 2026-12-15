@@ -1,7 +1,10 @@
+// Central error handling for the server
 
 
+// Registers the error handler on the Express app
 module.exports=(app)=>{
 
+// Logs the error and responds with a suitable status and message
 app.use((err, req, res, next) => {
 
    

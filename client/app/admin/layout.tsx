@@ -1,3 +1,4 @@
+// Shared layout for admin pages with the sidebar
 'use client'
 import Link from 'next/link'
 import { useFetch } from '@/lib/api'
@@ -14,6 +15,7 @@ const LINKS = [
 ]
 
 // UI gate only: every /admin API call is authorised again on the server (SUPER_ADMIN from the database).
+// Blocks non-admins and renders the dashboard
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = useFetch<{ user: { role: string } }>('/auth/me')
   if (me.loading) return <Loading />

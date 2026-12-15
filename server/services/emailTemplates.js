@@ -1,3 +1,4 @@
+// Email templates (layout and content) sent by the site
 const { escapeHtml: esc } = require('../utils/helpers')
 
 /*
@@ -14,8 +15,10 @@ const BRAND = {
   bg: '#f1f5f9',
 }
 
+// Returns the frontend URL
 const frontUrl = () => (process.env.FRONT_URL || 'http://localhost:3000').replace(/\/$/, '')
 
+// Builds an HTML button for an email
 const button = (label, url) => `
   <table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0 8px;">
     <tr><td style="background:${BRAND.primary};border-radius:8px;">
@@ -24,12 +27,14 @@ const button = (label, url) => `
   </table>
   <p style="font-size:12px;color:${BRAND.muted};margin:8px 0 0;">If the button does not work, copy this link:<br><a href="${esc(url)}" style="color:${BRAND.primary};word-break:break-all;">${esc(url)}</a></p>`
 
+// Builds a "label: value" row in an email table
 const row = (label, value) => `
   <tr>
     <td style="padding:8px 12px;border-bottom:1px solid ${BRAND.border};color:${BRAND.muted};font-size:13px;width:150px;vertical-align:top;">${esc(label)}</td>
     <td style="padding:8px 12px;border-bottom:1px solid ${BRAND.border};color:${BRAND.dark};font-size:14px;vertical-align:top;">${value}</td>
   </tr>`
 
+// Common layout shared by all emails
 const layout = ({ preheader = '', heading, body }) => `<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:${BRAND.bg};font-family:Arial,Helvetica,sans-serif;">
@@ -52,14 +57,17 @@ const layout = ({ preheader = '', heading, body }) => `<!doctype html>
   </table>
 </body></html>`
 
+// Formats a date into a readable form
 const formatDate = (d) =>
   new Date(d || Date.now()).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC'
 
+// Builds an HTML image for an email if the URL exists
 const image = (url, alt, style) =>
   url ? `<img src="${esc(url)}" alt="${esc(alt)}" style="${style}">` : '<em style="color:#94a3b8">not provided</em>'
 
 // ---------------------------------------------------------------------------
 
+// Email to the admin: a new store application was submitted
 const newStoreApplication = ({ store, owner, reviewUrl }) => ({
   subject: 'New Store Application – FastStore',
   html: layout({
@@ -87,6 +95,7 @@ const newStoreApplication = ({ store, owner, reviewUrl }) => ({
   text: `New store application: ${store.name} (${store.slug}) by ${owner.name} <${owner.email}>. Review it: ${reviewUrl}`,
 })
 
+// Email to the store owner: your application was approved
 const storeApproved = ({ store, owner, dashboardUrl, storeUrl }) => ({
   subject: `Your store "${store.name}" has been approved – FastStore`,
   html: layout({
@@ -104,6 +113,7 @@ const storeApproved = ({ store, owner, dashboardUrl, storeUrl }) => ({
   text: `Your store ${store.name} was approved. Dashboard: ${dashboardUrl} — Storefront: ${storeUrl}`,
 })
 
+// Email to the store owner: your application was rejected
 const storeRejected = ({ store, owner, reason, reapplyUrl }) => ({
   subject: `Update on your store application "${store.name}" – FastStore`,
   html: layout({
@@ -125,6 +135,7 @@ const storeRejected = ({ store, owner, reason, reapplyUrl }) => ({
   text: `Your store application "${store.name}" was rejected.${reason ? ' Reason: ' + reason : ''} Re-apply: ${reapplyUrl}`,
 })
 
+// Email to the store owner: your store was suspended
 const storeSuspended = ({ store, owner, reason }) => ({
   subject: `Your store "${store.name}" has been suspended – FastStore`,
   html: layout({
@@ -145,6 +156,7 @@ const storeSuspended = ({ store, owner, reason }) => ({
   text: `Your store ${store.name} has been suspended.${reason ? ' Reason: ' + reason : ''}`,
 })
 
+// Email to the store owner: your store was reactivated
 const storeReactivated = ({ store, owner, dashboardUrl }) => ({
   subject: `Your store "${store.name}" is active again – FastStore`,
   html: layout({
@@ -157,6 +169,7 @@ const storeReactivated = ({ store, owner, dashboardUrl }) => ({
   text: `Your store ${store.name} has been reactivated. Dashboard: ${dashboardUrl}`,
 })
 
+// Email to the store owner: you have a new order
 const newOrderForSeller = ({ store, owner, order, customer, ordersUrl }) => ({
   subject: `New order for ${store.name} – FastStore`,
   html: layout({
@@ -175,6 +188,7 @@ const newOrderForSeller = ({ store, owner, order, customer, ordersUrl }) => ({
   text: `New order for ${store.name} from ${customer.name}: ${order.totalPrice} EGP. ${ordersUrl}`,
 })
 
+// Email to the customer: order confirmation
 const orderConfirmation = ({ customer, orders, ordersUrl }) => ({
   subject: 'Your FastStore order is confirmed',
   html: layout({

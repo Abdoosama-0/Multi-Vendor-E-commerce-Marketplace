@@ -1,3 +1,4 @@
+// Shared dashboard layout (sidebar and content)
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -6,9 +7,11 @@ import { useState } from 'react'
 export type DashLink = { href: string; label: string; icon: string }
 
 /** Sidebar layout shared by the seller dashboard and the platform admin. */
+// Renders the sidebar and content
 export default function DashShell({ title, subtitle, links, children }: { title: string; subtitle?: string; links: DashLink[]; children: React.ReactNode }) {
   const path = usePathname()
   const [open, setOpen] = useState(false)
+  // Checks whether this link is the current page
   const active = (href: string) => (href === links[0].href ? path === href : path.startsWith(href))
   return (
     <div className="min-h-[calc(100vh-64px)] bg-gray-50 md:flex">

@@ -1,3 +1,4 @@
+// Order details view (shared by store owner and admin)
 'use client'
 import Link from 'next/link'
 import { api, money } from '@/lib/api'
@@ -6,7 +7,9 @@ import { Btn, Card, StatusBadge } from '@/components/ui'
 const NEXT: Record<string, string[]> = { pending: ['shipped', 'cancelled'], shipped: ['delivered', 'cancelled'], delivered: [], cancelled: [] }
 
 /** Shared by the seller (can change status) and the platform admin (read only). */
+// Shows the customer, address and products
 export default function OrderDetail({ order, back, editable, reload }: { order: any; back: string; editable?: boolean; reload?: () => void }) {
+  // Changes the order status
   const change = async (status: string) => {
     if (status === 'cancelled' && !confirm('Cancel this order? Stock will be returned to your inventory.')) return
     const r = await api(`/seller/orders/${order._id}/status`, { method: 'PATCH', body: { status } })
@@ -40,7 +43,7 @@ export default function OrderDetail({ order, back, editable, reload }: { order: 
           <h2 className="font-bold mb-2">Ship to</h2>
           <p className="text-slate-700">{[a.government, a.city, a.area, a.street].filter(Boolean).join(', ')}</p>
           <p className="text-slate-600 text-sm">Building {a.buildingNumber || '-'} · Apt {a.departmentNumber || '-'}</p>
-          <p className="text-sm mt-2">Payment: <b>{order.paymentMethod}</b> ({order.paymentStatus || 'pending'})</p>
+          <p className="text-sm mt-2">Payment: <b>{order.paymentMethod}</b></p>
         </Card>
       </div>
       <Card>

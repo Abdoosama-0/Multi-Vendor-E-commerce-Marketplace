@@ -1,3 +1,4 @@
+// Cart summary: total, checkout button and empty cart
 'use client'
 
 import { useState } from "react";
@@ -11,10 +12,12 @@ interface ProcessProps {
   setCart: (arg0: CartItem[]) => void;
 }
 
+// Renders the summary and buttons
 export default function Process({ productsCount, totalPrice, cart, setCart }: ProcessProps) {
   const [clicked, setClicked] = useState<boolean>(false);
   const router = useRouter();
 
+  // Empties the cart
   const clearCart = async () => {
     if (localStorage.getItem('isLogged') === 'true') {
       try {

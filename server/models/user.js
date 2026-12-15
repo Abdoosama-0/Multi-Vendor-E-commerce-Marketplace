@@ -1,8 +1,10 @@
+// User database model: account data, role, cart and addresses
 require('../config/mongo')
 const bcrypt =require('bcrypt')
 const mongoose=require('mongoose')
 const { ROLES } = require('../config/constants')
 const Schema=mongoose.Schema
+// Address saved on the user account
 const addressSchema = new mongoose.Schema({
     government: { type: String, required: true },
     city: { type: String, required: true },
@@ -12,6 +14,7 @@ const addressSchema = new mongoose.Schema({
     departmentNumber: { type: Number },
   
   });
+// User fields
 const userSchema=new Schema({
     googleId:{
           type:Number
@@ -64,7 +67,9 @@ userSchema.index({ role: 1 })
 userSchema.index({ email: 1 })
 userSchema.index({ username: 1 })
 // Derived value so any code still reading `isAdmin` keeps working.
+// Computed property: true when the user is an admin
 userSchema.virtual('isAdmin').get(function () { return this.role === ROLES.SUPER_ADMIN })
+// Compares the entered password with the stored hash
 userSchema.methods.verifyPassword = async function(password) {
     return await bcrypt.compare(password, this.password);
   };

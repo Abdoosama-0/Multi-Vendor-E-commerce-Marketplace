@@ -1,6 +1,8 @@
+// Store card used in store lists
 import Link from 'next/link'
 import type { StoreT } from '@/lib/api'
 
+// Shows the store cover, logo and description
 export default function StoreCard({ store }: { store: StoreT }) {
   return (
     <Link

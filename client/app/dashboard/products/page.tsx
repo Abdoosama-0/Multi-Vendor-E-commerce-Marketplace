@@ -1,3 +1,4 @@
+// Store products page
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -6,15 +7,18 @@ import { Async, Btn, Pagination, inputCls } from '@/components/ui'
 
 type Res = { products: ProductT[]; currentPage: number; totalPages: number; totalProducts: number; deletedProductsCount: number }
 
+// Lists products with search
 export default function ProductsPage() {
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  // Waits for the user to stop typing before searching
   useEffect(() => { const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1) }, 350); return () => clearTimeout(t) }, [searchInput])
   const qs = new URLSearchParams({ page: String(page) })
   if (search) qs.set('search', search)
   const { data, error, loading, reload } = useFetch<Res>(`/seller/products?${qs}`)
 
+  // Deletes a product
   const remove = async (p: ProductT) => {
     if (!confirm(`Delete "${p.title}"? You can restore it later from the deleted list.`)) return
     const r = await api(`/seller/products/${p._id}`, { method: 'DELETE' })

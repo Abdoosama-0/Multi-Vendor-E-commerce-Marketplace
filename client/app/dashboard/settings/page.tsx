@@ -1,3 +1,4 @@
+// Store settings page
 'use client'
 import { useEffect, useState } from 'react'
 import { api, useFetch, type StoreT } from '@/lib/api'
@@ -5,6 +6,7 @@ import { Async, Btn, Card, Field, ImagePicker, inputCls } from '@/components/ui'
 
 const SPECS = ['Supplements', 'Electronics', 'Clothing', 'Food', 'Beauty', 'Home & Garden', 'Sports', 'Books', 'Toys', 'Other']
 
+// Renders the store data form
 export default function StoreSettings() {
   const { data, error, loading, reload } = useFetch<{ store: StoreT }>('/seller/store')
   const [form, setForm] = useState({ name: '', description: '', specialization: 'Other', contactEmail: '', contactPhone: '', contactAddress: '', website: '' })
@@ -14,12 +16,15 @@ export default function StoreSettings() {
   const [message, setMessage] = useState('')
   const [ok, setOk] = useState(false)
 
+  // Fills the form with the current store data
   useEffect(() => {
     const s = data?.store
     if (s) setForm({ name: s.name, description: s.description, specialization: s.specialization, contactEmail: s.contact?.email || '', contactPhone: s.contact?.phone || '', contactAddress: s.contact?.address || '', website: s.contact?.website || '' })
   }, [data])
+  // Updates a form field value
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
+  // Saves the store settings
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrors({}); setMessage(''); setOk(false)

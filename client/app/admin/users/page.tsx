@@ -1,3 +1,4 @@
+// Admin page: users
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -6,17 +7,20 @@ import { Async, Btn, Pagination, StatusBadge, inputCls } from '@/components/ui'
 
 type U = { _id: string; name: string; email: string; phone?: string; role: string; isBanned: boolean; store: { _id: string; name: string; status: string } | null }
 
+// Lists users with search
 export default function UsersPage() {
   const [page, setPage] = useState(1)
   const [role, setRole] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  // Waits for the user to stop typing before searching
   useEffect(() => { const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1) }, 350); return () => clearTimeout(t) }, [searchInput])
   const qs = new URLSearchParams({ page: String(page) })
   if (role) qs.set('role', role)
   if (search) qs.set('search', search)
   const { data, error, loading, reload } = useFetch<{ users: U[]; usersCount: number; currentPage: number; totalPages: number }>(`/admin/getUsers?${qs}`)
 
+  // Bans or unbans a user
   const ban = async (u: U) => {
     if (!confirm(`${u.isBanned ? 'Unban' : 'Ban'} ${u.name}?`)) return
     const r = await api(`/admin/banUser?id=${u._id}`, { method: 'PATCH' })

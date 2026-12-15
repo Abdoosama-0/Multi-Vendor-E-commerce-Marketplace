@@ -1,3 +1,4 @@
+// Shared layout for the store owner dashboard
 'use client'
 import Link from 'next/link'
 import { useFetch, type StoreT } from '@/lib/api'
@@ -15,6 +16,7 @@ const LINKS = [
 ]
 
 // UI gate only: every /seller API call is authorised again on the server.
+// Allows approved store owners only
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const me = useFetch<{ user: { role: string }; store: StoreT | null }>('/auth/me')
   if (me.loading) return <Loading />
@@ -35,6 +37,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return <DashShell title="Seller dashboard" subtitle={store.name} links={LINKS}>{children}</DashShell>
 }
 
+// Message shown when access is not allowed
 function Gate({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
     <div className="p-6 flex justify-center">

@@ -1,3 +1,4 @@
+// Top navigation bar (changes when you are inside a store)
 'use client'
 
 import Link from "next/link";
@@ -11,12 +12,13 @@ import { FiLogIn, FiLogOut, FiUser } from "react-icons/fi";
 import { api } from "@/lib/api";
 
 // First URL segments that are app routes, i.e. NOT a storefront slug.
-const APP_ROUTES = new Set(['', 'admin', 'dashboard', 'auth', 'cart', 'pay', 'userdata', 'userorders', 'create-store', 'stores'])
+const APP_ROUTES = new Set(['', 'admin', 'dashboard', 'auth', 'cart', 'userdata', 'userorders', 'create-store', 'stores'])
 type Brand = { slug: string; name: string; logo: string }
 const brandCache = new Map<string, Brand | null>()
 
 export type NavLink = { href: string; label: string; icon: React.ReactNode; title: string }
 
+// Shows links based on the user's state
 export default function Nav() {
   const [isLogged, setIsLogged] = useState<boolean | null>(null)
   const [role, setRole] = useState<string>('CUSTOMER')
@@ -28,6 +30,7 @@ export default function Nav() {
   const storeSlug = APP_ROUTES.has(seg) ? null : seg
   const [brand, setBrand] = useState<Brand | null>(null)
 
+  // Loads the store name and logo when inside a store
   useEffect(() => {
     if (!storeSlug) { setBrand(null); return }
     if (brandCache.has(storeSlug)) { setBrand(brandCache.get(storeSlug)!); return }
@@ -40,6 +43,7 @@ export default function Nav() {
     return () => { alive = false }
   }, [storeSlug])
 
+  // Checks login state and user role
   useEffect(() => {
     // The role always comes from the server; localStorage is only a hint for the cart code.
     api('/auth/me').then((r) => {
@@ -55,6 +59,7 @@ export default function Nav() {
     })
   }, [])
 
+  // Logs out
   const handleLogout = async (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
     const r = await api('/logout', { method: 'POST' })

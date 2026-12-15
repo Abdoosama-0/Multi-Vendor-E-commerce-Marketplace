@@ -1,3 +1,4 @@
+// Admin page: review a store (approve, reject, suspend, edit, delete)
 'use client'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -11,6 +12,7 @@ type Detail = {
 }
 const SPECS = ['Supplements', 'Electronics', 'Clothing', 'Food', 'Beauty', 'Home & Garden', 'Sports', 'Books', 'Toys', 'Other']
 
+// Shows the store, its owner and the decision buttons
 export default function ReviewStore() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
@@ -22,11 +24,13 @@ export default function ReviewStore() {
   const [form, setForm] = useState({ name: '', slug: '', description: '', specialization: 'Other', isFeatured: false })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
+  // Fills the edit form with the store data
   useEffect(() => {
     const s = data?.store
     if (s) setForm({ name: s.name, slug: s.slug, description: s.description, specialization: s.specialization, isFeatured: !!s.isFeatured })
   }, [data])
 
+  // Runs a decision: approve, reject, suspend or reactivate
   const act = async (action: 'approve' | 'reject' | 'suspend' | 'reactivate') => {
     if (action === 'reject' && !confirm('Reject this application?')) return
     if (action === 'suspend' && !confirm('Suspend this store? It disappears from the marketplace and its owner is locked out.')) return
@@ -38,6 +42,7 @@ export default function ReviewStore() {
     setReason(''); reload()
   }
 
+  // Saves the store changes
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setErrors({})
     const fd = new FormData()
@@ -47,6 +52,7 @@ export default function ReviewStore() {
     setEditing(false); setNotice('Store updated'); reload()
   }
 
+  // Deletes the store
   const remove = async () => {
     if (!confirm('Permanently delete this store, its products and categories? This cannot be undone.')) return
     const r = await api(`/admin/stores/${id}`, { method: 'DELETE' })

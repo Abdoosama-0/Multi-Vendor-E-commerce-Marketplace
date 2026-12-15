@@ -1,3 +1,4 @@
+// Server entry point: sets up Express and global middleware, mounts the route groups, then starts the server
 //============================Dependencies===============================
 const express = require('express');
 
@@ -13,8 +14,9 @@ const redis = require("./config/redis")
 
 app.use(cors({
     // origin: process.env.Client_URL||'http://localhost:3000',
+      // Decides which origins may call the server (currently allows any origin)
       origin: (origin, callback) => {
-    callback(null, true); // السماح بأي origin
+    callback(null, true); // Allow any origin
   },
     credentials: true,
   }));
@@ -44,6 +46,7 @@ const defaultRoutes=require('./routes/defaultRoutes')
 app.use('/',defaultRoutes)
 //=======================Basic Route========================
 
+// Simple response on the root path to confirm the server is running
 app.get('/', (req, res) => {
     res.send('Hello, World!');
 });
@@ -52,7 +55,6 @@ app.get('/', (req, res) => {
 require('./Middleware/errorMiddleware')(app)
 
 
-//======================================webHook==============
 
 
 

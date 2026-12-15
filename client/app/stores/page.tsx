@@ -1,3 +1,4 @@
+// All stores with search and specialization filtering
 'use client'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -8,9 +9,11 @@ import { api, type StoreT } from '@/lib/api'
 
 type Spec = { name: string; count: number }
 
+// Returns the specialization button style (selected or not)
 const pill = (active: boolean) =>
   `px-4 py-1.5 rounded-full text-sm font-semibold border cursor-pointer ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400'}`
 
+// Renders the stores and filters
 function AllStores() {
   const router = useRouter()
   const sp = useSearchParams()
@@ -27,15 +30,18 @@ function AllStores() {
   const [loading, setLoading] = useState(true)
   const [message, setMessage] = useState('')
 
+  // Loads the specializations
   useEffect(() => {
     api('/stores/specializations').then((r) => r.ok && setSpecs(r.data.specializations))
   }, [])
 
+  // Waits for the user to stop typing before searching
   useEffect(() => {
     const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1) }, 350)
     return () => clearTimeout(t)
   }, [searchInput])
 
+  // Loads the stores and keeps the filters in the URL
   useEffect(() => {
     const qs = new URLSearchParams({ page: String(page), sort })
     if (search) qs.set('search', search)
@@ -56,6 +62,7 @@ function AllStores() {
   }, [search, spec, sort, page, router])
 
   const hasFilters = !!(search || spec || sort !== 'newest')
+  // Clears all filters
   const reset = () => { setSearchInput(''); setSearch(''); setSpec(''); setSort('newest'); setPage(1) }
 
   return (
@@ -107,6 +114,7 @@ function AllStores() {
   )
 }
 
+// The page itself, wrapped in Suspense
 export default function StoresPage() {
   return <Suspense fallback={<Loading />}><AllStores /></Suspense>
 }

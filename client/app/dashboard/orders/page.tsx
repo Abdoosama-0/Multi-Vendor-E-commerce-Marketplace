@@ -1,3 +1,4 @@
+// Store orders page
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -7,6 +8,7 @@ import { Async, Pagination, StatusBadge } from '@/components/ui'
 type O = { _id: string; status: string; totalPrice: number; totalQuantity: number; createdAt: string; paymentMethod: string; userId?: { name: string; email: string } }
 const TABS = ['all', 'pending', 'shipped', 'delivered', 'cancelled']
 
+// Lists orders with status filtering
 export default function SellerOrders() {
   const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)

@@ -1,3 +1,4 @@
+// Store owner routes (/seller): categories, products, orders and store settings
 const express = require('express')
 const router = express.Router()
 const c = require('../controllers/sellerControllers')

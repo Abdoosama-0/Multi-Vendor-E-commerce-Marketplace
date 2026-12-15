@@ -1,3 +1,4 @@
+// "Add to cart" button with quantity increase and decrease controls
 'use client'
 
 
@@ -14,6 +15,7 @@ interface AddToCartProps {
   store: { _id: string; name: string; slug: string }
 
 }
+// Renders the button and works with the user's or guest's cart
 export default function AddToCartButton({ availableQuantity, productId, price, slug, store, name, imageUrl }: AddToCartProps) {
   const [loading, setLoading] = useState(false)
   const [addClicked, setAddClicked] = useState(false);
@@ -21,6 +23,7 @@ export default function AddToCartButton({ availableQuantity, productId, price, s
 
   const [quantityInCart, setQuantityInCart] = useState<number>(0);
 
+  // Increases the product quantity in the cart
   const handleIncrease = async (productId: string) => {
     if (localStorage.getItem('isLogged') === 'true') {
       setLoading(true)
@@ -79,6 +82,7 @@ export default function AddToCartButton({ availableQuantity, productId, price, s
     }
   }
 
+  // Decreases the product quantity in the cart
   const handleDecrease = async (productId: string) => {
     if (localStorage.getItem('isLogged') === 'true') {
       setLoading(true)
@@ -143,6 +147,7 @@ export default function AddToCartButton({ availableQuantity, productId, price, s
 
   }
 
+  // Adds the product to the cart
   const handleAddToCart = async (productId: string) => {
 
   

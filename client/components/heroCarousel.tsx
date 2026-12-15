@@ -1,3 +1,4 @@
+// Large animated image slider
 'use client'
 import { useCallback, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -20,6 +21,7 @@ export type HeroSlide = {
  * homepage (stores) and a storefront (categories).
  * `reverse` puts the logo on the right and the text on the left (desktop).
  */
+// Renders the slides and navigation buttons
 export default function HeroCarousel({
   slides,
   footerHref,
@@ -36,6 +38,7 @@ export default function HeroCarousel({
   const [current, setCurrent] = useState(0)
   const touchX = useRef<number | null>(null)
   const n = slides.length
+  // Moves to the next or previous slide
   const go = useCallback((dir: number) => setCurrent((c) => (n ? (c + dir + n) % n : 0)), [n])
 
   // Only the current slide and its neighbours are mounted: the next / previous

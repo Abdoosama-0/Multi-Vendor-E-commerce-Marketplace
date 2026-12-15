@@ -1,3 +1,4 @@
+// Store dashboard home: sales and statistics
 'use client'
 import Link from 'next/link'
 import { useFetch, money } from '@/lib/api'
@@ -12,6 +13,7 @@ type Overview = {
   recentOrders: { _id: string; status: string; totalPrice: number; createdAt: string; userId?: { name: string } }[]
 }
 
+// Shows the numbers, low-stock products and recent orders
 export default function DashboardHome() {
   const { data, error, loading } = useFetch<Overview>('/seller/overview')
   const max = Math.max(1, ...(data?.salesByDay.map((d) => d.revenue) || [0]))

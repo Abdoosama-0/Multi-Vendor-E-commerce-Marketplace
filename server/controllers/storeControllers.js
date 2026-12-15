@@ -1,3 +1,4 @@
+// Public store logic: home page, browsing stores and products, and applying to open a store
 const Store = require('../models/store')
 const Product = require('../models/product')
 const Category = require('../models/category')
@@ -10,11 +11,13 @@ const { notifyAdminNewApplication } = require('../services/notifications')
 // Fields that are safe to show to anybody. Owner, review data and internal flags never leave the server here.
 const PUBLIC_STORE_FIELDS = 'name slug logo coverImage description specialization isFeatured contact createdAt'
 
+// Finds an approved store by slug
 const findPublicStore = (slug) =>
   Store.findOne({ slug: String(slug || '').toLowerCase(), status: STORE_STATUS.APPROVED }).select(PUBLIC_STORE_FIELDS)
 
 // ============================== public marketplace ==============================
 
+// Returns the specializations and the number of stores in each
 const getSpecializations = async (req, res) => {
   const counts = await Store.aggregate([
     { $match: { status: STORE_STATUS.APPROVED } },
@@ -24,6 +27,7 @@ const getSpecializations = async (req, res) => {
   res.json({ specializations: SPECIALIZATIONS.map((name) => ({ name, count: byName[name] || 0 })) })
 }
 
+// Returns featured and newest stores for the home page
 const getMarketplaceHome = async (req, res) => {
   const approved = { status: STORE_STATUS.APPROVED }
   const [featured, recent, total] = await Promise.all([
@@ -34,6 +38,7 @@ const getMarketplaceHome = async (req, res) => {
   res.json({ featured, recent, totalStores: total })
 }
 
+// Returns the store list with search, filtering and sorting
 const listStores = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 12, 48)
   const query = { status: STORE_STATUS.APPROVED }
@@ -54,6 +59,7 @@ const listStores = async (req, res) => {
   res.json({ stores, currentPage: page, totalPages: Math.ceil(total / limit), totalStores: total })
 }
 
+// Returns a single store page and its categories
 const getStore = async (req, res) => {
   const store = await findPublicStore(req.params.slug)
   if (!store) return res.status(404).json({ message: 'Store not found' })
@@ -84,6 +90,7 @@ const SORTS = {
   name: { title: 1 },
 }
 
+// Returns a store's products with search and category/price filtering
 const getStoreProducts = async (req, res) => {
   const store = await findPublicStore(req.params.slug)
   if (!store) return res.status(404).json({ message: 'Store not found' })
@@ -118,6 +125,7 @@ const getStoreProducts = async (req, res) => {
   res.json({ products, currentPage: page, totalPages: Math.ceil(total / limit), totalProducts: total })
 }
 
+// Returns the details of a single product
 const getStoreProduct = async (req, res) => {
   const store = await findPublicStore(req.params.slug)
   if (!store) return res.status(404).json({ message: 'Store not found' })
@@ -129,6 +137,7 @@ const getStoreProduct = async (req, res) => {
 }
 
 // Used by the cart to know current stock. Only exposes stock of purchasable products.
+// Returns the available quantity of a product
 const getProductQuantity = async (req, res) => {
   const product = await Product.findOne({ _id: req.params.productId, isDeleted: false }).select('quantity store')
   if (!product) return res.status(404).json({ message: 'Product not found' })
@@ -138,13 +147,16 @@ const getProductQuantity = async (req, res) => {
 // ============================== store application ==============================
 
 // The applicant's own store (any status) – drives the "application status" screen.
+// Returns the current user's store, whatever its status
 const getMyStore = async (req, res) => {
   const store = await Store.findOne({ owner: req.userId }).select('-adminNotification -reviewedBy')
   res.json({ store })
 }
 
+// Handles a new store application (or re-application after rejection)
 const applyForStore = async (req, res) => {
   const files = req.files || {}
+  // Rejects the request and deletes the uploaded images
   const reject = async (status, payload) => {
     await cleanupUploads(files)
     return res.status(status).json(payload)

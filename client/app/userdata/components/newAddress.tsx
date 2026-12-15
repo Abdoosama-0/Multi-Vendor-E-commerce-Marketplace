@@ -1,3 +1,4 @@
+// Add new address modal
 'use client'
 
 import { useState } from 'react';
@@ -9,6 +10,7 @@ interface newAddressProps {
   setClicked: (arg0: boolean) => void
 }
 
+// Renders the address form
 export default function NewAddress({ setAdd, getAddresses, clicked, setClicked }: newAddressProps) {
   const [loading, setLoading] = useState(false)
   const [government, setGovernment] = useState<string>('');
@@ -19,6 +21,7 @@ export default function NewAddress({ setAdd, getAddresses, clicked, setClicked }
   const [departmentNumber, setDepartmentNumber] = useState<number>(0);
   const [message, setMessage] = useState<string>('');
 
+  // Saves the new address
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true)

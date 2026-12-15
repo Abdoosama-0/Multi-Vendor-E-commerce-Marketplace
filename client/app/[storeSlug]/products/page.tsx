@@ -1,3 +1,4 @@
+// All products of a store with search, filtering and sorting
 'use client'
 
 import { Suspense, useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import { api, useFetch, type ProductT, type StoreT } from "@/lib/api";
 
 type Category = { _id: string; name: string; productCount: number }
 
+// Renders the products and filters
 function Products() {
   const { storeSlug } = useParams<{ storeSlug: string }>()
   const sp = useSearchParams()
@@ -31,13 +33,16 @@ function Products() {
   const [maxPrice, setMaxPrice] = useState('')
 
   // follow ?category= when it changes (e.g. coming from the category carousel)
+  // If the category in the URL changes: apply it and go back to page one
   useEffect(() => { setCategory(sp.get('category') || ''); setPage(1) }, [sp])
 
+  // Waits for the user to stop typing before searching
   useEffect(() => {
     const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1) }, 350)
     return () => clearTimeout(t)
   }, [searchInput])
 
+  // Loads products whenever the filters change
   useEffect(() => {
     if (!info.data) return
     const qs = new URLSearchParams({ page: String(page), sort })
@@ -55,6 +60,7 @@ function Products() {
   if (info.loading) return <Loading />
   if (info.error || !info.data) return <ErrorMessage message={info.error?.status === 404 ? 'This store does not exist or is not available' : info.error?.message || ''} />
   const { store, categories } = info.data
+  // Returns the category button style (selected or not)
   const pill = (active: boolean) => `px-4 py-1.5 rounded-full text-sm font-semibold border cursor-pointer ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-400'}`
 
   return (
@@ -112,6 +118,7 @@ function Products() {
   );
 }
 
+// The page itself, wrapped in Suspense
 export default function ProductsPage() {
   return <Suspense fallback={<Loading />}><Products /></Suspense>
 }

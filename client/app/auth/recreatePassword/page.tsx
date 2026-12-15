@@ -1,8 +1,10 @@
+// Set a new password (opened from the link in the email)
 "use client"
 import React, { useState } from 'react'
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense } from "react";
 
+// Renders the new password form
 const RecreatePasswordContent = () => {
   const router = useRouter();
   const [message,setMessage]= useState('')
@@ -10,6 +12,7 @@ const RecreatePasswordContent = () => {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
 
+  // Sends the new password
   const handleSubmit = async () => {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/auth/recreatePassword?token=${token}`,
@@ -57,6 +60,7 @@ const RecreatePasswordContent = () => {
   )
 }
 
+// The page itself, wrapped in Suspense
 export default function RecreatePassword() {
   return (
     <Suspense fallback={<p>Loading...</p>}>

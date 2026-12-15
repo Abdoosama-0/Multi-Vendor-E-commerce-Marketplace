@@ -1,3 +1,4 @@
+// Direct purchase modal for a single product (cash on delivery)
 "use client";
 
 import { useEffect, useState } from "react";
@@ -23,9 +24,9 @@ interface BuyProps {
   setClicked: (arg0: boolean) => void;
 }
 
+// Renders the order form: quantity, address and total
 export default function BuyForm({ productId, price, clicked, setClicked }: BuyProps) {
   const [selectedAddress, setSelectedAddress] = useState<address | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<string>("cash on delivery");
   const [newAddress, setNewAddress] = useState<boolean>(false);
   const [addresses, setAddresses] = useState<address[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,6 +35,7 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
   const [message, setMessage] = useState("");
   const [getAddressesMessage, setGetAddressesMessage] = useState("");
 
+  // Loads the user's addresses
   const getAddresses = async () => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/addresses`, {
@@ -55,6 +57,7 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
     }
   };
 
+  // Sends the order to the server
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -74,12 +77,6 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
       
       alert("Order placed successfully!");
       setClicked(false);
-      if (data.payment_data?.redirectTo) {
-        window.location.href = data.payment_data.redirectTo;
-      }
-      if (data.payment_data?.fawryCode) {
-        alert(data.payment_data.fawryCode)
-      }
 
     } catch (error) {
       console.error('Error submitting order:', error);
@@ -89,14 +86,17 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
     }
   };
 
+  // Loads addresses when the modal mounts
   useEffect(() => {
     getAddresses();
   }, []);
 
+  // Updates the total when quantity or price changes
   useEffect(() => {
     setTotalPrice(quantity * price);
   }, [quantity, price]);
 
+  // Selects the latest address automatically
   useEffect(() => {
     if (addresses && addresses.length > 0) {
       setSelectedAddress(addresses[addresses.length - 1]);
@@ -127,7 +127,6 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
           buildingNumber: "",
           departmentNumber: "",
         },
-    paymentMethod: paymentMethod,
     totalPrice:totalPrice
   };
 
@@ -179,16 +178,8 @@ export default function BuyForm({ productId, price, clicked, setClicked }: BuyPr
 
               {/* Payment Method Section */}
               <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-800 mb-4">💳 Payment Method</h3>
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full p-3 border border-slate-300 rounded-lg text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                >
-                  <option value="cash on delivery">cash on delivery</option>
-                  <option value="Fawry">Fawry</option>
-                  <option value="Visa-Mastercard">Visa-Mastercard</option>
-                </select>
+                <h3 className="text-lg font-semibold text-slate-800 mb-4">💵 Payment Method</h3>
+                <p className="text-slate-700">Cash on Delivery</p>
               </div>
 
               {/* Address Selection Section */}

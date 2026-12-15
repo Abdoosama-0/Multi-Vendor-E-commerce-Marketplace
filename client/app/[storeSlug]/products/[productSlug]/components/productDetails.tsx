@@ -1,3 +1,4 @@
+// Product details view: images, price, description and buy buttons
 'use client'
 
 import { useState } from "react";
@@ -19,6 +20,7 @@ type ProductDetailsProps = {
   store: { _id: string; name: string; slug: string };
 };
 
+// Renders the product details
 export default function ProductDetails({
   imageUrls,
   title,
@@ -34,18 +36,21 @@ export default function ProductDetails({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
 
+  // Next image
   const goToNextImage = () => {
     setCurrentImageIndex((prev) =>
       prev < imageUrls.length - 1 ? prev + 1 : 0
     );
   };
 
+  // Previous image
   const goToPreviousImage = () => {
     setCurrentImageIndex((prev) =>
       prev > 0 ? prev - 1 : imageUrls.length - 1
     );
   };
 
+  // Selects a specific image
   const selectImage = (index: number) => {
     setCurrentImageIndex(index);
   };

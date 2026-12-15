@@ -1,9 +1,11 @@
+// Customer "My orders" page
 'use client'
 
 import ErrorMessage from "@/components/errorMessage"
 import Loading from "@/components/loading"
 import { useEffect, useState } from "react"
 
+// Shows the customer's orders by status
 export default function UserOrders() {
     const [loading, setLoading] = useState(true)
     const [message, setMessage] = useState('')
@@ -11,6 +13,7 @@ export default function UserOrders() {
     const [orders, setOrders] = useState<userOrder[]>()
     const [refreshOrders, setRefreshOrders] = useState<number>(0)
 
+    // Cancels an order
     const handleCancelOrder = async (orderId: string) => {
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/cancelOrder/${orderId}`, {
@@ -33,6 +36,7 @@ export default function UserOrders() {
         }
     }
 
+    // Restores a cancelled order
     const handleRestoreOrder = async (orderId: string) => {
         try {
             const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/restoreOrder/${orderId}`, {
@@ -55,6 +59,7 @@ export default function UserOrders() {
         }
     }
 
+    // Loads the orders from the server
     const getUserOrders = async (status: string) => {
         setLoading(true)
         try {
@@ -79,10 +84,12 @@ export default function UserOrders() {
         }
     }
 
+    // Loads orders when the filter changes
     useEffect(() => {
         getUserOrders(status)
     }, [status, refreshOrders])
 
+    // Color for each status
     const getStatusColor = (status: string) => {
         switch (status) {
             case 'pending': return 'bg-amber-100 text-amber-800 border-amber-200'
@@ -93,6 +100,7 @@ export default function UserOrders() {
         }
     }
 
+    // Icon for each status
     const getStatusIcon = (status: string) => {
         switch (status) {
             case 'pending': return '⏳'

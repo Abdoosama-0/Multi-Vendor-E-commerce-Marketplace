@@ -1,12 +1,15 @@
+// "Forgot password" page
 "use client";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 
+// Renders the email form
 export default function ForgetPasswordPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
 
+  // Requests a password reset link
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 

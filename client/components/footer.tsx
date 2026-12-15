@@ -1,5 +1,7 @@
+// Footer shown at the bottom of every page
 import React from 'react'
 import {  Phone } from 'lucide-react';
+// Shows the site owner's name and support number
 const Footer = () => {
   return (
  <footer className="w-full h-[36px] bg-[#111621] border-t-2 border-slate-400/20 shadow-xl flex items-center justify-between px-10 text-white">
@@ -11,7 +13,7 @@ const Footer = () => {
       {/* Right Section */}
       <div className="flex items-center gap-2">
         <Phone className="w-3 h-3 text-indigo-400" />
-        <p className="text-xs font-medium">Support: 01228584655</p>
+        <p className="text-xs font-medium">Support: 01553980055</p>
       </div>
     </footer>
   )

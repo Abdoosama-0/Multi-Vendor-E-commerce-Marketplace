@@ -1,3 +1,4 @@
+// Single product page
 'use client'
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -5,6 +6,7 @@ import ProductDetails from "./components/productDetails";
 import { useFetch, type ProductT, type StoreT } from "@/lib/api";
 import { Async } from "@/components/ui";
 
+// Fetches the product from the URL and shows it
 export default function ProductPage() {
   const { storeSlug, productSlug } = useParams<{ storeSlug: string; productSlug: string }>()
   const { data, error, loading } = useFetch<{ product: ProductT; store: StoreT }>(

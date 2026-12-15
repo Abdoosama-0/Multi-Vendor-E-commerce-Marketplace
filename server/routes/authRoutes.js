@@ -1,3 +1,4 @@
+// Account routes (/auth): register, login, OTP, password and Google
 const express = require('express')
 const router=express.Router()
 

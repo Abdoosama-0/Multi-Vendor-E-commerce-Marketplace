@@ -1,3 +1,4 @@
+// Email sending setup using Gmail
 require("dotenv").config();
 const nodemailer = require("nodemailer");
 
@@ -15,6 +16,7 @@ const transporter = nodemailer.createTransport({
  * { success, error } and decide what a failed delivery means for them
  * (e.g. a store application is still saved when the admin email bounces).
  */
+// Sends any email; on failure returns success: false instead of throwing
 const sendMail = async ({ to, subject, html, text, replyTo }) => {
   if (!to || (Array.isArray(to) && to.length === 0)) {
     return { success: false, error: new Error("No recipient") };
@@ -36,6 +38,7 @@ const sendMail = async ({ to, subject, html, text, replyTo }) => {
   }
 };
 
+// Sends an email with a link button (e.g. the password reset link)
 const sendEmailWithLink = async (to, subject, linkText, linkUrl) => {
   const html = `
         <h2>${subject}</h2>

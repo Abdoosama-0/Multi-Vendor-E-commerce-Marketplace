@@ -1,3 +1,4 @@
+// Email notifications: decides when to send and to whom
 const { sendMail } = require('../config/email')
 const templates = require('./emailTemplates')
 const User = require('../models/user')
@@ -9,6 +10,7 @@ const { ROLES } = require('../config/constants')
  * never throws, so a mail outage can never break the request that triggered it.
  */
 
+// Runs the send and catches errors so a failed email never breaks the request
 const safe = async (fn) => {
   try {
     return await fn()
@@ -19,6 +21,7 @@ const safe = async (fn) => {
 }
 
 // Priority: SUPER_ADMIN_EMAIL env, then the platform setting, then every SUPER_ADMIN account.
+// Determines which admin emails receive notifications
 const adminRecipients = async () => {
   const set = new Set()
   if (process.env.SUPER_ADMIN_EMAIL) {
@@ -35,6 +38,7 @@ const adminRecipients = async () => {
   return [...set]
 }
 
+// Notifies the admin of a new store application
 const notifyAdminNewApplication = (store, owner) =>
   safe(async () => {
     const to = await adminRecipients()
@@ -43,6 +47,7 @@ const notifyAdminNewApplication = (store, owner) =>
     return sendMail({ to, ...mail })
   })
 
+// Notifies the store owner that the application was approved
 const notifyOwnerApproved = (store, owner) =>
   safe(() =>
     sendMail({
@@ -56,6 +61,7 @@ const notifyOwnerApproved = (store, owner) =>
     })
   )
 
+// Notifies the store owner that the application was rejected, with the reason
 const notifyOwnerRejected = (store, owner, reason) =>
   safe(() =>
     sendMail({
@@ -64,9 +70,11 @@ const notifyOwnerRejected = (store, owner, reason) =>
     })
   )
 
+// Notifies the store owner that the store was suspended, with the reason
 const notifyOwnerSuspended = (store, owner, reason) =>
   safe(() => sendMail({ to: owner.email, ...templates.storeSuspended({ store, owner, reason }) }))
 
+// Notifies the store owner that the store is active again
 const notifyOwnerReactivated = (store, owner) =>
   safe(() =>
     sendMail({
@@ -76,6 +84,7 @@ const notifyOwnerReactivated = (store, owner) =>
   )
 
 // orders: [{ order, store, owner }] – one entry per store taking part in the checkout.
+// After an order: emails each store involved and sends the customer a confirmation
 const notifyOrderPlaced = (customer, entries) =>
   safe(async () => {
     await Promise.allSettled(

@@ -1,3 +1,4 @@
+// Admin home page: platform statistics
 'use client'
 import Link from 'next/link'
 import { useFetch, money } from '@/lib/api'
@@ -11,6 +12,7 @@ type Overview = {
   pendingApplications: { _id: string; name: string; logo: string; specialization: string; submittedAt: string; owner?: { name: string; email: string } }[]
 }
 
+// Shows the numbers, charts and top stores
 export default function AdminHome() {
   const { data, error, loading } = useFetch<Overview>('/admin/overview')
   const max = Math.max(1, ...(data?.ordersByDay.map((d) => d.orders) || [0]))

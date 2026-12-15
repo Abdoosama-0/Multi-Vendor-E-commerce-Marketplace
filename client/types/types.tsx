@@ -1,3 +1,5 @@
+// TypeScript data types used by the frontend
+// User address
   type address = {
     government: string,
     city: string,
@@ -8,6 +10,7 @@
     _id:string
   }
 
+  // User account data
   type userData = {
     username: string,
     email: string,
@@ -17,6 +20,7 @@
     addresses: address[]
   }
 
+    // Cart item
     type CartItem = {
       productId: {
         _id: string,
@@ -33,6 +37,7 @@
       quantity: number;
     }
 
+     // Product details
      type productDetails={
         imageUrls: string[];
         _id: string;
@@ -43,6 +48,7 @@
         quantity:number
        
       }
+           // Server response with a product list
            type adminProductResponse = {
               message: string;
               products: productDetails[];
@@ -55,6 +61,7 @@
 
   
             
+                // Order
                 type Order ={
                     _id: string;
                     userId: {
@@ -79,6 +86,7 @@
                     address:address;
                     status: string;
                   }
+            // User in the admin list
             type userType = {
           
               _id: string;
@@ -91,6 +99,7 @@
               isAdmin: boolean;
             };
           
+            // Server response with a user list
             type responseType = {
               message: string;
               usersCount: number;
@@ -98,6 +107,7 @@
             };
 
      
+            // Cart checkout form props
             interface BuyCartFormProps {
               items: any;//BuyCartItem[]
               totalPrice: number
@@ -107,6 +117,7 @@
               setClicked: (arg0: boolean) => void
             }
 
+            // Category details
             type categoriesDetails = {
               _id: string;
               name: string;
@@ -116,6 +127,7 @@
 
             
             
+            // Customer order
             type userOrder = {
               _id: string;
               userId: string;

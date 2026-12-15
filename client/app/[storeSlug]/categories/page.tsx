@@ -1,3 +1,4 @@
+// All categories of a store
 'use client'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -8,6 +9,7 @@ import { useFetch, type StoreT } from '@/lib/api'
 
 type Category = { _id: string; name: string; description?: string; categoryPhoto?: string; productCount: number }
 
+// Fetches and shows the store categories
 export default function AllCategories() {
   const { storeSlug } = useParams<{ storeSlug: string }>()
   const { data, error, loading } = useFetch<{ store: StoreT; categories: Category[] }>(`/stores/${encodeURIComponent(storeSlug)}`)

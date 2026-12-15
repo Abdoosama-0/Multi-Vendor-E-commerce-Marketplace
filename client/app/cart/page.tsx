@@ -1,3 +1,4 @@
+// Shopping cart page
 'use client'
 
 import Link from "next/link";
@@ -8,6 +9,7 @@ import ErrorMessage from "@/components/errorMessage";
 import QuantityButton from "@/app/cart/components/quantityButton";
 import Loading from "@/components/loading";
 
+// Shows the cart products and total
 export default function Cart() {
   const [message, setMessage] = useState('');
   const [cartRefreshFlag, setCartRefreshFlag] = useState(0);
@@ -17,8 +19,10 @@ export default function Cart() {
   const [loading, setLoading] = useState(true);
   const [deleteLoading, setDeleteLoading] = useState<string | null>(null);
 
+  // Reloads the cart
   const refreshCart = () => setCartRefreshFlag(prev => prev + 1);
 
+  // Removes a product from the cart
   const handleDeleteProduct = async (productId: string) => {
     if (localStorage.getItem('isLogged') === 'true') {
       setDeleteLoading(productId);
@@ -48,6 +52,7 @@ export default function Cart() {
     }
   };
 
+  // Loads the cart from the server, or from the browser for guests
   const getCartItems = async () => {
     if (localStorage.getItem('isLogged') === 'true') {
       try {
@@ -75,14 +80,17 @@ export default function Cart() {
     }
   };
 
+  // Loads the cart whenever something changes
   useEffect(() => {
     getCartItems();
   }, [cartRefreshFlag]);
 
+  // Calculates the product count and total (unavailable products are not ordered)
   useEffect(() => {
     let totalProducts = 0;
     let totalPrice = 0;
     cart?.forEach(item => {
+      if (item.productId.unavailable) return;
       totalProducts += item.quantity;
       totalPrice += item.productId.price * item.quantity;
     });
@@ -144,7 +152,7 @@ export default function Cart() {
                           {item.productId.store && <p className="text-xs text-indigo-600 font-semibold mt-3">🏪 {item.productId.store.name}</p>}
                           <p className="font-semibold">{item.productId.title ?? 'No title available'}</p>
                           {item.productId.unavailable && <p className="text-red-600 text-sm font-semibold">No longer available - it won&apos;t be part of your order</p>}
-                          <p className="text-gray-500">${item.productId.price ?? 'N/A'}</p>
+                          <p className="text-gray-500">{item.productId.price ?? 'N/A'} EGP</p>
                         </Link>
 
                         <div className="flex gap-3 mt-2">

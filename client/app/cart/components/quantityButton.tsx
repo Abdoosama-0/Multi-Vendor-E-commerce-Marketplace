@@ -1,3 +1,4 @@
+// Increase, decrease and remove buttons for a cart item
 'use client'
 
 import { useState } from "react"
@@ -15,11 +16,13 @@ handleDeleteProduct: (productId: string) => void
 }
 
 
+// Renders the quantity buttons
 export default function QuantityButton({ productId,handleDeleteProduct, quantity, refreshCart, availableQuantity, cart, setCart }: QuantityButtonProps) {
   const [loading, setLoading] = useState(false);
   const [currentQuantity, setCurrentQuantity] = useState<number>(quantity);
 
   
+  // Increases the quantity
   const handleIncrease = async (productId: string) => {
     if (localStorage.getItem('isLogged') === 'true') {
       try {
@@ -77,6 +80,7 @@ export default function QuantityButton({ productId,handleDeleteProduct, quantity
     }
   }
 
+  // Decreases the quantity
   const handleDecrease = async (productId: string) => {
 
     if (localStorage.getItem('isLogged') === 'true') {

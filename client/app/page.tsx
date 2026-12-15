@@ -1,3 +1,4 @@
+// Site home page
 "use client"
 
 import Footer from "@/components/footer";
@@ -7,6 +8,7 @@ import Stores from "./Stores";
 
 
 
+// Renders the home page sections
 export default function Home() {
 
 

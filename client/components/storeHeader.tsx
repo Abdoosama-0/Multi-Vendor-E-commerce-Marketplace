@@ -1,6 +1,8 @@
+// Store page header
 import { PLACEHOLDER_IMG, type StoreT } from '@/lib/api'
 
 /** Cover banner + about card shown on the storefront's inner pages (products, categories). */
+// Shows the store cover, logo and name
 export default function StoreHeader({ store }: { store: StoreT }) {
   return (
     <>

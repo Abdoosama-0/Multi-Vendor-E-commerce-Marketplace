@@ -1,3 +1,4 @@
+// Store categories: add, edit and delete
 'use client'
 import { useState } from 'react'
 import { api, useFetch } from '@/lib/api'
@@ -5,6 +6,7 @@ import { Async, Btn, Card, Field, inputCls } from '@/components/ui'
 
 type Cat = { _id: string; name: string; description: string; categoryPhoto: string; productCount: number }
 
+// Shows the categories and the form
 export default function CategoriesPage() {
   const { data, error, loading, reload } = useFetch<{ categories: Cat[] }>('/seller/categories')
   const [editing, setEditing] = useState<Cat | null>(null)
@@ -14,9 +16,12 @@ export default function CategoriesPage() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // Clears the form
   const reset = () => { setEditing(null); setName(''); setDescription(''); setPhoto(null); setMessage('') }
+  // Fills the form with a category to edit it
   const edit = (c: Cat) => { setEditing(c); setName(c.name); setDescription(c.description || ''); setPhoto(null); setMessage('') }
 
+  // Saves the category (new or edited)
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setMessage('')
@@ -28,6 +33,7 @@ export default function CategoriesPage() {
     if (!r.ok) { setMessage(r.data.message); return }
     reset(); reload()
   }
+  // Deletes a category
   const remove = async (c: Cat) => {
     if (!confirm(`Delete category "${c.name}"?`)) return
     const r = await api(`/seller/categories/${c._id}`, { method: 'DELETE' })

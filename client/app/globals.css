@@ -1,25 +1,26 @@
+/* Global site styles (Tailwind, scrollbar and animations) */
 @import "tailwindcss";
 
 
 
 /* Global Scrollbar Styles */
 ::-webkit-scrollbar {
-  width: 10px;              /* عرض الـ scrollbar */
-  height: 10px;             /* لو scrollbar أفقي */
+  width: 10px;              /* scrollbar width */
+  height: 10px;             /* for a horizontal scrollbar */
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;      /* لون الخلفية */
+  background: #f1f1f1;      /* background color */
   border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2f2d3b;         /* لون الجزء المتحرك */
+  background: #2f2d3b;         /* thumb color */
   border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4c4c61;         /* عند الـ hover */
+  background: #4c4c61;         /* on hover */
 }
 
 .loader {
@@ -74,7 +75,9 @@
 }
 @keyframes l3 {to{transform: rotate(1turn)}}
 
+/* The site has a light design only, so it stays light on dark-mode devices too */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -85,13 +88,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {

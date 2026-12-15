@@ -1,6 +1,8 @@
+// MongoDB database connection
 require('dotenv').config();
 
 const mongoose = require('mongoose');
+// Opens the database connection and logs the result
 const connectDB=async()=>{
     try{
         await

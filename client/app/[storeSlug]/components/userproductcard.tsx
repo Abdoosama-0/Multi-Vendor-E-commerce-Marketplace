@@ -1,3 +1,4 @@
+// Product card shown to customers in a store
 
 import Image from 'next/image'
 
@@ -16,6 +17,7 @@ interface ProductCardProps {
 }
 
 
+// Shows the product image, name, price and cart button
 const UserProductCard = ({ image, title, price, store, slug, productId, availableQuantity}: ProductCardProps) => {
 
 

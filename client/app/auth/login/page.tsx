@@ -1,8 +1,10 @@
+// Login page
 "use client";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 
+// Renders the login form
 export default function LoginPage() {
   const router = useRouter();
 
@@ -11,9 +13,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
 
+// Signs in with Google
 const googleLogin = () => {
   window.location.href = `${process.env.NEXT_PUBLIC_API_URL}/auth/google`;
 };
+  // Sends the username and password to the server
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 

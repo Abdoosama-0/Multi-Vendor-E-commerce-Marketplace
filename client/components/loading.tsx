@@ -1,8 +1,10 @@
+// Loading animation
 import dynamic from "next/dynamic";
 
 const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 import animationData from "@/animations/Animation - 1747621949578.json";
 
+// Renders the animation
 export default function Loading() {
   return (
     <main className="h-screen">

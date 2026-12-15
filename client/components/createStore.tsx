@@ -1,14 +1,17 @@
+// "Open your store" section on the home page
 
 'use client'
 import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { api } from '@/lib/api'
 
+// Shows the open-store button or the dashboard button
 const CreateStore = () => {
   // null = still checking. The call-to-action is hidden for users who already
   // own / applied for a store (any status); guests and customers still see it.
   const [hasStore, setHasStore] = useState<boolean | null>(null)
 
+  // Checks whether the user already has a store
   useEffect(() => {
     api('/auth/me').then((r) => setHasStore(r.ok && !!r.data.store))
   }, [])

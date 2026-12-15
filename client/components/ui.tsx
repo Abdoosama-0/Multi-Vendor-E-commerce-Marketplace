@@ -1,3 +1,4 @@
+// Small shared UI components for the dashboards
 'use client'
 import React from 'react'
 import Loading from '@/components/loading'
@@ -6,10 +7,12 @@ import ErrorMessage from '@/components/errorMessage'
 export const inputCls =
   'w-full border rounded-xl p-3 border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition bg-white text-slate-800'
 
+// White bordered card
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <div className={`bg-white rounded-2xl shadow-md border border-slate-200 p-5 ${className}`}>{children}</div>
 }
 
+// Button with color variants
 export function Btn({
   children,
   tone = 'primary',
@@ -33,6 +36,7 @@ export function Btn({
   )
 }
 
+// Input field with label and error message
 export function Field({
   label,
   error,
@@ -64,6 +68,7 @@ const BADGES: Record<string, string> = {
   delivered: 'bg-green-100 text-green-800 border-green-200',
   cancelled: 'bg-red-100 text-red-800 border-red-200',
 }
+// Colored status badge
 export function StatusBadge({ status }: { status: string }) {
   return (
     <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${BADGES[status] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
@@ -72,6 +77,7 @@ export function StatusBadge({ status }: { status: string }) {
   )
 }
 
+// Statistic card
 export function Stat({ label, value, tone = 'indigo' }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-5">
@@ -83,6 +89,7 @@ export function Stat({ label, value, tone = 'indigo' }: { label: string; value: 
   )
 }
 
+// Pagination buttons
 export function Pagination({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (p: number) => void }) {
   if (totalPages <= 1) return null
   return (
@@ -95,6 +102,7 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
 }
 
 /** Loading / error wrapper used by every data page. */
+// Shows loading, error or content
 export function Async({
   loading,
   error,
@@ -109,6 +117,7 @@ export function Async({
   return <>{children}</>
 }
 
+// Image picker with preview
 export function ImagePicker({
   label,
   current,
@@ -123,6 +132,7 @@ export function ImagePicker({
   round?: boolean
 }) {
   const [preview, setPreview] = React.useState<string | undefined>(current)
+  // Updates the preview when the current image changes
   React.useEffect(() => setPreview(current), [current])
   return (
     <Field label={label} error={error}>

@@ -1,3 +1,4 @@
+// Card with the user's basic data
 'use client'
 
 import { useState } from "react"
@@ -8,6 +9,7 @@ interface UserMainDataProps {
   setData: (arg0: userData) => void
 }
 
+// Shows the data and the edit button
 export default function UserMainData({ data, setData }: UserMainDataProps) {
   const [clicked, setClicked] = useState<boolean>(false)
 

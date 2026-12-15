@@ -1,3 +1,4 @@
+// Admin page: platform settings
 'use client'
 import { useEffect, useState } from 'react'
 import { api, useFetch } from '@/lib/api'
@@ -5,13 +6,16 @@ import { Async, Btn, Card, Field, inputCls } from '@/components/ui'
 
 type S = { siteName: string; supportEmail: string; adminNotificationEmail: string; allowStoreApplications: boolean }
 
+// Renders the settings form
 export default function PlatformSettings() {
   const { data, error, loading } = useFetch<{ settings: S }>('/admin/settings')
   const [form, setForm] = useState<S>({ siteName: '', supportEmail: '', adminNotificationEmail: '', allowStoreApplications: true })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [ok, setOk] = useState(false)
+  // Fills the form with the current settings
   useEffect(() => { if (data) setForm(data.settings) }, [data])
 
+  // Saves the settings
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setErrors({}); setOk(false)
     const r = await api('/admin/settings', { method: 'PUT', body: form })

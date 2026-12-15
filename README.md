@@ -38,7 +38,7 @@ The project is deployed on Railway — Frontend and Backend are hosted as separa
 
 #### 🛍️ 4. Checkout Process
 
-* Users choose a **payment method** and **shipping address**.
+* Users choose a **shipping address** (payment is **cash on delivery** only).
 * If no address is stored, they can **add a new one**.
 * Once completed, the order is sent to the admin for processing.
   ![image](https://i.postimg.cc/Wzcs4ctt/Screenshot-2025-06-14-210938.png)
@@ -180,17 +180,11 @@ products, categories, inventory and orders.
 the database; seller routes (`/seller/*`) resolve the store from the logged-in user and scope every query by it, so ids in a
 request can never reach another store's data.
 
-**Upgrading an existing single-store database** (idempotent, supports `--dry-run`; back up first):
+**First admin** — new accounts are always `CUSTOMER`. Register normally, then set the role in the database:
 
 ```
-cd server
-node scripts/migrateToMultiStore.js --dry-run
-node scripts/migrateToMultiStore.js
+db.users.updateOne({ email: "you@example.com" }, { $set: { role: "SUPER_ADMIN" } })
 ```
-
-It turns `isAdmin` users into `SUPER_ADMIN`, creates one approved default store ("Muscular", override with
-`DEFAULT_STORE_NAME` / `DEFAULT_STORE_SLUG`) owning all existing categories, products and orders, converts product
-categories from names to ids, and syncs the new indexes.
 
 **Env** — `SUPER_ADMIN_EMAIL` (comma separated) receives new-application emails; without it the platform setting, then all
 SUPER_ADMIN accounts, are used. Existing `EMAIL_USER` / `EMAIL_PASS` are reused for sending.

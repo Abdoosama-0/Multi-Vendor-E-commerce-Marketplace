@@ -1,3 +1,4 @@
+// Store routes (/stores): browsing stores and their products, and applying to open a store
 const express = require('express')
 const router = express.Router()
 const c = require('../controllers/storeControllers')

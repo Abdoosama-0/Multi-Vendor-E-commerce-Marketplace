@@ -1,7 +1,9 @@
+// Category database model: each category belongs to one store
 require('../config/mongo')
 const mongoose = require('mongoose')
 const Schema = mongoose.Schema
 
+// Category fields
 const CategorySchema = new Schema(
   {
     store: { type: Schema.Types.ObjectId, ref: 'Store', required: true },

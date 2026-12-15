@@ -1,17 +1,19 @@
+// Cart checkout modal (cash on delivery)
 'use client'
 import { useEffect, useState } from "react";
 import NewAddress from "@/app/userdata/components/newAddress";
 import Loading from "@/components/loading";
 import ErrorMessage from "@/components/errorMessage";
 
+// Renders the address and order summary
 export default function BuyCartForm({ items, totalPrice, products, clearCart, clicked, setClicked }: BuyCartFormProps) {
   const [message, setMessage] = useState<string>('');
   const [selectedAddress, setSelectedAddress] = useState<address | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<string>("cash on delivery");
   const [addresses, setAddresses] = useState<address[]>([]);
   const [newAdd, setNewAdd] = useState<boolean>(false);
   const [loading, setLoading] = useState(false);
 
+  // Loads the user's addresses
   const getAddresses = async () => {
     setLoading(true);
     try {
@@ -35,10 +37,12 @@ export default function BuyCartForm({ items, totalPrice, products, clearCart, cl
     }
   };
 
+  // Loads addresses when the modal mounts
   useEffect(() => {
     getAddresses();
   }, []);
 
+  // Selects the latest address automatically
   useEffect(() => {
     if (addresses.length > 0) {
       setSelectedAddress(addresses[addresses.length - 1]);
@@ -62,10 +66,15 @@ export default function BuyCartForm({ items, totalPrice, products, clearCart, cl
       street: "",
       buildingNumber: "",
       departmentNumber: ""
-    },
-    paymentMethod: paymentMethod
+    }
   };
 
+  // Number of stores in this order (the server creates one order per store)
+  const storeCount = new Set(
+    (items as CartItem[]).filter((i) => !i.productId.unavailable).map((i) => i.productId.store?._id).filter(Boolean)
+  ).size;
+
+  // Sends the cart order to the server
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -87,11 +96,6 @@ export default function BuyCartForm({ items, totalPrice, products, clearCart, cl
       
       const n = data.orders?.length || 1
       alert(n > 1 ? `Success! Your basket was split into ${n} orders, one per store` : 'Success! Your order has been placed successfully');
-      if (data.payment_data?.redirectTo) {
-        window.location.href = data.payment_data.redirectTo;
-        return
-      }
-      if (data.payment_data?.fawryCode) alert(data.payment_data.fawryCode)
       clearCart();
       setClicked(false);
     } catch (error) {
@@ -137,14 +141,8 @@ export default function BuyCartForm({ items, totalPrice, products, clearCart, cl
               
               {/* Payment Method Section */}
               <div className="bg-slate-50 rounded-xl p-6 border border-slate-200">
-                <h3 className="text-lg font-semibold text-slate-800 mb-4">💳 Payment Method</h3>
-                <select 
-                  value={paymentMethod} 
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full p-3 border border-slate-300 rounded-lg text-slate-800 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                >
-                  <option value="cash on delivery">Cash on Delivery</option>
-                </select>
+                <h3 className="text-lg font-semibold text-slate-800 mb-4">💵 Payment Method</h3>
+                <p className="text-slate-700">Cash on Delivery</p>
               </div>
 
               {/* Address Selection Section */}
@@ -198,6 +196,13 @@ export default function BuyCartForm({ items, totalPrice, products, clearCart, cl
                   </span>
                 </div>
               </div>
+
+              {/* Separate shipments notice */}
+              {storeCount > 1 && (
+                <div className="bg-amber-50 rounded-xl p-4 border border-amber-200 text-amber-900 text-sm">
+                  🚚 Your basket has products from {storeCount} stores. It will be split into {storeCount} orders that may arrive separately, and you pay cash for each one on delivery.
+                </div>
+              )}
 
               {/* Error Message */}
               {message && (

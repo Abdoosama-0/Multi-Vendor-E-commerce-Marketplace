@@ -1,3 +1,4 @@
+// Cloudinary setup (the service that stores store, product and category images)
 // npm install cloudinary@1.25.0 multer-storage-cloudinary@4.0.0
 require("dotenv").config();
 

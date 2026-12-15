@@ -1,7 +1,9 @@
+// Error message component
 interface ErrorMessageProps {
   message: string;
 }
 
+// Shows the message text
 export default function ErrorMessage({ message }: ErrorMessageProps) {
   return (
     <div className="flex justify-center items-center  bg-gradient-to-br from-gray-100 to-gray-200 p-4">

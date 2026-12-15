@@ -1,8 +1,10 @@
+// Store database model: store details, its owner and approval status
 require('../config/mongo')
 const mongoose = require('mongoose')
 const { STORE_STATUS, SPECIALIZATIONS } = require('../config/constants')
 const Schema = mongoose.Schema
 
+// Store fields
 const StoreSchema = new Schema(
   {
     name: { type: String, required: true, trim: true, minlength: 3, maxlength: 60 },

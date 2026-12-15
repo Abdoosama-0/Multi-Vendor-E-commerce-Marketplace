@@ -1,3 +1,4 @@
+// Constants shared across the project: roles, store statuses, specializations, reserved slugs and order statuses
 const ROLES = Object.freeze({
   SUPER_ADMIN: 'SUPER_ADMIN',
   CUSTOMER: 'CUSTOMER',
@@ -27,7 +28,7 @@ const SPECIALIZATIONS = [
 // The first URL segment of the client app is a storefront slug, so anything
 // that is (or may become) a top-level route can never be used as a store slug.
 const RESERVED_SLUGS = [
-  'admin', 'dashboard', 'auth', 'login', 'register', 'cart', 'pay', 'api',
+  'admin', 'dashboard', 'auth', 'login', 'register', 'cart', 'api',
   'stores', 'store', 'mine', 'userdata', 'userorders', 'orders', 'create-store',
   'checkout', 'settings', 'static', 'public', '_next', 'favicon', 'faststore',
   'logout', 'products', 'search', 'about', 'contact', 'help', 'support',

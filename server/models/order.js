@@ -1,7 +1,9 @@
+// Order database model: products, address, totals and order status
 require('../config/mongo')
 const mongoose = require('mongoose')
 const Schema = mongoose.Schema
 
+// Shipping address saved inside the order
 const addressSchema = new Schema({
   government: { type: String, required: true },
   city: { type: String, required: true },
@@ -13,14 +15,11 @@ const addressSchema = new Schema({
 
 // One Order always belongs to exactly one store. A checkout containing products
 // from several stores creates one Order per store, linked by checkoutId.
+// Order fields
 const orderSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   store: { type: Schema.Types.ObjectId, ref: 'Store', required: true },
   checkoutId: { type: String, index: true },
-  payment_method_id: { type: String },
-  invoice_id: { type: String },
-  invoice_key: { type: String },
-  paymentStatus: { type: String },
 
   products: [
     {
@@ -45,6 +44,5 @@ const orderSchema = new Schema({
 
 orderSchema.index({ store: 1, status: 1, createdAt: -1 })
 orderSchema.index({ userId: 1, status: 1, createdAt: -1 })
-orderSchema.index({ invoice_id: 1 })
 
 module.exports = mongoose.model('Order', orderSchema)

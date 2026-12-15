@@ -1,3 +1,4 @@
+// Mobile navigation menu
 'use client'
 import Link from "next/link";
 import { useEffect } from "react";
@@ -13,8 +14,11 @@ interface MobNavProps {
   clicked: boolean
 }
 
+// Renders the links and logout button
 export default function MobNav({ links, isLogged, logout, setClicked, clicked }: MobNavProps) {
+  // Closes the menu when the user scrolls
   useEffect(() => {
+    // Closes the menu
     const handleScroll = () => setClicked(false);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);

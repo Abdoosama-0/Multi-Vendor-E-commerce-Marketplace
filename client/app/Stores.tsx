@@ -1,3 +1,4 @@
+// Stores section on the home page: shows the newest stores
 'use client'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -5,10 +6,12 @@ import HeroCarousel from '@/components/heroCarousel'
 import { api, type StoreT } from '@/lib/api'
 
 /** Homepage stores section: one approved store at a time. The full list lives on /stores. */
+// Fetches the stores and shows them as cards
 const Stores = () => {
   const [stores, setStores] = useState<StoreT[] | null>(null)
   const [failed, setFailed] = useState(false)
 
+  // Loads the stores when the section mounts
   useEffect(() => {
     // The API only ever returns APPROVED stores.
     api('/stores?limit=48&sort=newest').then((r) => (r.ok ? setStores(r.data.stores) : setFailed(true)))

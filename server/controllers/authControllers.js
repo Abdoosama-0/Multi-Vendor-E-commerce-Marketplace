@@ -1,3 +1,4 @@
+// Account logic: register, email verification, login, password reset and Google
 require('dotenv').config()
 const User=require('../models/user')
 const Store=require('../models/store')
@@ -18,6 +19,7 @@ const { error } = require('console');
 
 //=========================================================================
 
+// Username and password login: merges the guest cart into the account cart and sets the cookie
 const localLogin = (req, res, next) => {
   passport.authenticate('local', { session: false }, async(err, user, info) => {
     
@@ -55,6 +57,7 @@ await editUser.save();
   })(req, res, next)
 }
 
+// Registration: validates the data and emails an OTP code
 const register = async (req, res) => {
   try {
     const { name, email, username, password, phone } = req.body;
@@ -94,8 +97,7 @@ const register = async (req, res) => {
         password: hashedPassword,
         phone,
       }),
-      "EX",
-      300
+      { EX: 300 } // expires after 5 minutes
     );
 
     // ================= SEND EMAIL =================
@@ -121,6 +123,7 @@ const register = async (req, res) => {
     return res.status(500).json({ message: "Server error" });
   }
 };
+// Verifies the OTP code, then creates the account
 const verifyOtp = async (req, res) => {
   const { email, otp } = req.body;
   const userDataB = await redis.get(`OTP:${email}`);
@@ -150,6 +153,7 @@ const verifyOtp = async (req, res) => {
   res.json({ message: "Email verified and registration completed successfully. Please login." });
 };
 
+// Emails a password reset link (valid for 3 minutes)
 const forgetPassword = async (req, res) => {
   const { email } = req.body
   if (!email) {
@@ -163,8 +167,7 @@ const token = crypto.randomBytes(32).toString("hex");
 await redis.set(
   `reset:${token}`,
   email,
-  'EX',
-  60 * 3 
+  { EX: 60 * 3 } // expires after 3 minutes
 );
 
 
@@ -183,6 +186,7 @@ if (response.success) {
 }
 }
 
+// Changes the password using the token from the link
 const recreatePassword = async (req, res) => {
   const { token } = req.query;
   if (!token) {
@@ -217,8 +221,10 @@ const recreatePassword = async (req, res) => {
 }
 
 //=========================================================================
+// Redirects the user to the Google sign-in page
 const googleAuth = passport.authenticate("google", { scope: ["profile", "email"] });
 //----------
+// Handles the Google callback, sets the cookie and returns the user to the site
 const googleAuthCallback = async (req, res, next) => {
   passport.authenticate("google", { session: false }, async (err, user, info) => {
     if (err ) {
@@ -249,6 +255,7 @@ const googleAuthCallback = async (req, res, next) => {
 
 
 // Always answered from the database so a changed role / approved store shows up immediately.
+// Returns the current user, their role and their store
 const isAuth = async (req, res) => {
   const user = await resolveUser(req, res)
   if (!user) return

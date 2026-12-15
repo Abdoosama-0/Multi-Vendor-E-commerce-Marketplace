@@ -1,3 +1,4 @@
+// Add and edit product form
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -7,6 +8,7 @@ import { Btn, Card, Field, inputCls } from '@/components/ui'
 type Cat = { _id: string; name: string }
 
 /** Add / edit product. Categories offered are the seller's own; the server re-checks ownership anyway. */
+// Renders the form
 export default function ProductForm({ product }: { product?: ProductT }) {
   const router = useRouter()
   const cats = useFetch<{ categories: Cat[] }>('/seller/categories')
@@ -22,8 +24,10 @@ export default function ProductForm({ product }: { product?: ProductT }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  // Updates a form field value
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
+  // Saves the product (new or edited)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setErrors({}); setMessage('')

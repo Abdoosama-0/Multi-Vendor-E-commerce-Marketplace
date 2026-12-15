@@ -1,3 +1,4 @@
+// Authentication and authorization: identifies the user and checks access to each route
 const jwt = require('jsonwebtoken')
 const User = require('../models/user')
 const Store = require('../models/store')
@@ -10,6 +11,7 @@ const { ROLES, STORE_STATUS } = require('../config/constants')
 
 // Resolves the user behind the access_token cookie. Returns null (and sends the
 // response) when the request is not authenticated.
+// Gets the user from the access_token cookie; responds with an error and returns null if not logged in or banned
 const resolveUser = async (req, res) => {
   const token = req.cookies && req.cookies.access_token
   if (!token) {
@@ -35,6 +37,7 @@ const resolveUser = async (req, res) => {
   return user
 }
 
+// Attaches the user data to the request for the controllers
 const attachUser = (req, user) => {
   req.user = user
   req.userId = user._id.toString()
@@ -42,6 +45,7 @@ const attachUser = (req, user) => {
 }
 
 // Any logged-in, non-banned user.
+// Allows any logged-in user who is not banned
 const isUser = async (req, res, next) => {
   try {
     const user = await resolveUser(req, res)
@@ -54,6 +58,7 @@ const isUser = async (req, res, next) => {
 }
 
 // Platform administrator only.
+// Allows the administrator (SUPER_ADMIN) only
 const isAdmin = async (req, res, next) => {
   try {
     const user = await resolveUser(req, res)
@@ -73,6 +78,7 @@ const isAdmin = async (req, res, next) => {
  * from an id supplied by the client, so a store owner cannot point a request at
  * somebody else's store. Controllers must scope every query by `req.store._id`.
  */
+// Allows approved store owners only and sets their store on req.store
 const isStoreOwner = async (req, res, next) => {
   try {
     const user = await resolveUser(req, res)

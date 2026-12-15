@@ -14,10 +14,12 @@ const { escapeRegex, parsePaging, cleanupUploads, isDuplicateKey } = require('..
 const { validateStoreInput, checkStoreUniqueness } = require('../services/storeValidation')
 const notify = require('../services/notifications')
 
+// Welcome message used to confirm admin access
 const adminWelcome = (req, res) => res.json({ message: 'welcome admin' })
 
 // ================================= overview =================================
 
+// Platform-wide statistics for the admin dashboard
 const getOverview = async (req, res) => {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
   const [users, storeCounts, orderAgg, ordersByDay, topStores, pendingApplications] = await Promise.all([
@@ -80,6 +82,7 @@ const getOverview = async (req, res) => {
 
 // ================================== stores ==================================
 
+// Lists stores and store applications
 const listStores = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 20, 100)
   const query = {}
@@ -101,6 +104,7 @@ const listStores = async (req, res) => {
   res.json({ stores, currentPage: page, totalPages: Math.ceil(total / limit), totalStores: total })
 }
 
+// Returns a single store and its owner
 const getStoreDetails = async (req, res) => {
   const store = await Store.findById(req.params.id)
     .populate('owner', 'name email phone isBanned createdAt')
@@ -115,6 +119,7 @@ const getStoreDetails = async (req, res) => {
 
 // Atomic status change: the filter on the current status makes double clicks
 // and concurrent reviewers safe (the second one gets a 409).
+// Safely moves a store from one status to another
 const transition = async (req, res, { from, to, extra = {} }) => {
   const store = await Store.findOneAndUpdate(
     { _id: req.params.id, status: { $in: from } },
@@ -136,8 +141,10 @@ const transition = async (req, res, { from, to, extra = {} }) => {
   return store
 }
 
+// Cleans the rejection or suspension reason
 const cleanReason = (v) => (typeof v === 'string' ? v.trim().slice(0, 500) : '')
 
+// Approves a store and promotes its owner to STORE_OWNER
 const approveStore = async (req, res) => {
   const store = await transition(req, res, {
     from: [STORE_STATUS.PENDING, STORE_STATUS.REJECTED],
@@ -155,6 +162,7 @@ const approveStore = async (req, res) => {
   res.json({ message: 'Store approved', store, emailSent: !!mail.success })
 }
 
+// Rejects a store application with a reason
 const rejectStore = async (req, res) => {
   const reason = cleanReason(req.body && req.body.reason)
   const store = await transition(req, res, {
@@ -168,6 +176,7 @@ const rejectStore = async (req, res) => {
   res.json({ message: 'Store rejected', store, emailSent: !!mail.success })
 }
 
+// Suspends a store with a reason
 const suspendStore = async (req, res) => {
   const reason = cleanReason(req.body && req.body.reason)
   const store = await transition(req, res, {
@@ -181,6 +190,7 @@ const suspendStore = async (req, res) => {
   res.json({ message: 'Store suspended', store, emailSent: !!mail.success })
 }
 
+// Reactivates a suspended store
 const reactivateStore = async (req, res) => {
   const store = await transition(req, res, {
     from: [STORE_STATUS.SUSPENDED],
@@ -193,8 +203,10 @@ const reactivateStore = async (req, res) => {
   res.json({ message: 'Store reactivated', store, emailSent: !!mail.success })
 }
 
+// Updates a store's details as admin
 const updateStore = async (req, res) => {
   const files = req.files || {}
+  // Rejects the request and deletes the uploaded images
   const fail = async (status, payload) => {
     await cleanupUploads(files)
     return res.status(status).json(payload)
@@ -221,6 +233,7 @@ const updateStore = async (req, res) => {
   res.json({ message: 'Store updated', store })
 }
 
+// Deletes a store (only if it has no orders)
 const deleteStore = async (req, res) => {
   const store = await Store.findById(req.params.id)
   if (!store) return res.status(404).json({ message: 'Store not found' })
@@ -242,6 +255,7 @@ const deleteStore = async (req, res) => {
 
 // ================================== users ===================================
 
+// Lists users with search and filtering
 const getUsers = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 20, 100)
   const query = {}
@@ -264,6 +278,7 @@ const getUsers = async (req, res) => {
   res.json({ message: 'all Users', users, usersCount: total, currentPage: page, totalPages: Math.ceil(total / limit) })
 }
 
+// Bans or unbans a user
 const banUser = async (req, res) => {
   const userId = req.query.id || req.params.id
   if (!/^[a-f\d]{24}$/i.test(String(userId))) return res.status(400).json({ message: 'Invalid user id' })
@@ -277,6 +292,7 @@ const banUser = async (req, res) => {
 
 // ================================== orders ==================================
 
+// Lists all orders on the platform
 const getOrders = async (req, res) => {
   const { page, limit, skip } = parsePaging(req.query, 20, 100)
   const query = {}
@@ -298,6 +314,7 @@ const getOrders = async (req, res) => {
   res.json({ message: 'all orders', orders, currentPage: page, totalPages: Math.ceil(total / limit), totalOrders: total })
 }
 
+// Returns the details of a single order
 const getOrder = async (req, res) => {
   const order = await Order.findById(req.params.id)
     .populate('userId', 'name email phone')
@@ -308,8 +325,10 @@ const getOrder = async (req, res) => {
 
 // ================================ settings ==================================
 
+// Returns the platform settings
 const getSettings = async (req, res) => res.json({ settings: await PlatformSettings.get() })
 
+// Updates the platform settings
 const updateSettings = async (req, res) => {
   const { siteName, supportEmail, adminNotificationEmail, allowStoreApplications } = req.body || {}
   const errors = {}

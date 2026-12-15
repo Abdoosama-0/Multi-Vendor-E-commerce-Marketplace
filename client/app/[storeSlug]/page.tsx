@@ -1,3 +1,4 @@
+// Store home page: store details, categories and products
 'use client'
 
 import { useParams } from "next/navigation";
@@ -9,6 +10,7 @@ import { useFetch, type StoreT } from "@/lib/api";
 type Category = { _id: string; name: string; description?: string; categoryPhoto?: string; productCount: number }
 
 /** Storefront landing: one category at a time over the store's cover image. */
+// Shows the storefront for the slug in the URL
 export default function StorePage() {
   const { storeSlug } = useParams<{ storeSlug: string }>()
   const { data, error, loading } = useFetch<{ store: StoreT; categories: Category[] }>(`/stores/${encodeURIComponent(storeSlug)}`)

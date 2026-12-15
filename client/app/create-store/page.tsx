@@ -1,3 +1,4 @@
+// Apply to open a store and follow the application status
 'use client'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -5,8 +6,10 @@ import { api, useFetch, type StoreT } from '@/lib/api'
 import { Btn, Card, Field, ImagePicker, StatusBadge, inputCls, Async } from '@/components/ui'
 
 const SPECS = ['Supplements', 'Electronics', 'Clothing', 'Food', 'Beauty', 'Home & Garden', 'Sports', 'Books', 'Toys', 'Other']
+// Turns the store name into a URL-friendly slug
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 
+// Shows the form or the application status
 export default function CreateStorePage() {
   const mine = useFetch<{ store: StoreT | null }>('/stores/mine')
   const [reapply, setReapply] = useState(false)
@@ -21,6 +24,7 @@ export default function CreateStorePage() {
   const [busy, setBusy] = useState(false)
 
   // pre-fill when re-applying after a rejection
+  // On re-application: fills the form with the previous data
   useEffect(() => {
     const s = mine.data?.store
     if (reapply && s) {
@@ -32,10 +36,12 @@ export default function CreateStorePage() {
     }
   }, [reapply, mine.data])
 
+  // Updates a form field value
   const set = (k: keyof typeof form, v: string) => {
     setForm((f) => ({ ...f, [k]: v, ...(k === 'name' && !slugTouched ? { slug: slugify(v) } : {}) }))
   }
 
+  // Sends the store application
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setErrors({}); setMessage('')

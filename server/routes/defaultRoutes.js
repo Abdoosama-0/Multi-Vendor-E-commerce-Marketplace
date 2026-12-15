@@ -1,12 +1,9 @@
+// Customer routes: cart, orders, addresses and account data
 const express = require('express')
 const router = express.Router()
 const d = require('../controllers/defaultControllers')
 const { getProductQuantity } = require('../controllers/storeControllers')
 const { isUser } = require('../Middleware/authMiddleware')
-
-router.get('/payment-methods', d.getPaymentMethods)
-router.post('/execute-payment', isUser, d.executePayment)
-router.post('/fawaterk/webhook_json', d.fawaterkWebhook)
 
 router.post('/order', isUser, d.order)
 router.get('/welcomeUser', isUser, d.welcomeUser)

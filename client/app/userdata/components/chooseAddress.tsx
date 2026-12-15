@@ -1,3 +1,4 @@
+// Modal to choose an address to edit or delete
 'use client'
 
 import { useState } from "react";
@@ -9,7 +10,9 @@ interface chooseAddressProps {
   addresses: address[]
 }
 
+// Shows the saved addresses
 export default function ChooseAddress({ clicked, setClicked, addresses }: chooseAddressProps) {
+  // Deletes an address
   const deleteAddress = async (e: React.MouseEvent<HTMLButtonElement>, selectedAddressId: string) => {
     e.preventDefault();
     try {
@@ -33,6 +36,7 @@ export default function ChooseAddress({ clicked, setClicked, addresses }: choose
     }
   }
 
+  // Loads an address to edit it
   const getAddressData = async (selectedAddressId: string) => {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/getAddressById/${selectedAddressId}`, {

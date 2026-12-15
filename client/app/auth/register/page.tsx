@@ -1,8 +1,10 @@
+// Create account page
 'use client'
 import React, { useState } from 'react';
 import { useRouter } from "next/navigation";
 import Link from 'next/link';
 
+// Renders the registration form
 export default function RegisterForm() {
   const router = useRouter();
   const [username, setUsername] = useState('');
@@ -13,6 +15,7 @@ export default function RegisterForm() {
   const [message, setMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
+  // Sends the registration data and requests an OTP code
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 

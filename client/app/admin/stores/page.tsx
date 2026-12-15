@@ -1,3 +1,4 @@
+// Admin page: stores and store applications
 'use client'
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
@@ -8,12 +9,14 @@ import { Async, Pagination, StatusBadge, inputCls } from '@/components/ui'
 type Row = StoreT & { owner?: { name: string; email: string } }
 const TABS = ['', 'PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']
 
+// Lists stores with search and status filtering
 function Stores() {
   const sp = useSearchParams()
   const [status, setStatus] = useState(sp.get('status') || '')
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  // Waits for the user to stop typing before searching
   useEffect(() => { const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1) }, 350); return () => clearTimeout(t) }, [searchInput])
   const qs = new URLSearchParams({ page: String(page) })
   if (status) qs.set('status', status)
@@ -56,4 +59,5 @@ function Stores() {
     </div>
   )
 }
+// The page itself, wrapped in Suspense
 export default function StoresPage() { return <Suspense><Stores /></Suspense> }

@@ -1,8 +1,10 @@
+// OTP verification form
 "use client";
 
 import React, { useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 
+// Renders the code input
 export default function VerifyOtpClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -13,6 +15,7 @@ export default function VerifyOtpClient() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Sends the code for verification
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
 

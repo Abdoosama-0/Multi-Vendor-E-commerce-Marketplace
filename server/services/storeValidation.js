@@ -1,8 +1,10 @@
+// Store data validation (used by the application form, seller settings and admin editing)
 const validator = require('validator')
 const Store = require('../models/store')
 const { SPECIALIZATIONS, RESERVED_SLUGS } = require('../config/constants')
 const { STORE_SLUG_RE } = require('../utils/helpers')
 
+// Cleans a value and returns it as a trimmed string
 const str = (v) => (typeof v === 'string' ? v.trim() : '')
 
 /*
@@ -10,9 +12,11 @@ const str = (v) => (typeof v === 'string' ? v.trim() : '')
  * and the admin editor. With `partial` only the supplied fields are checked.
  * Returns { errors: {field: message}, values: {...cleaned} }.
  */
+// Validates the store fields and returns the errors and cleaned values
 const validateStoreInput = (body = {}, { partial = false, allowSlug = true } = {}) => {
   const errors = {}
   const values = {}
+  // Checks whether this field was sent in the request
   const has = (k) => body[k] !== undefined
 
   if (!partial || has('name')) {
@@ -70,6 +74,7 @@ const validateStoreInput = (body = {}, { partial = false, allowSlug = true } = {
 }
 
 // Adds uniqueness errors (name is case-insensitive). `excludeId` lets a store keep its own values.
+// Checks that the store name and slug are not already taken
 const checkStoreUniqueness = async ({ name, slug }, excludeId, errors = {}) => {
   const exclude = excludeId ? { _id: { $ne: excludeId } } : {}
   if (slug && (await Store.exists({ slug, ...exclude }))) errors.slug = 'This slug is already taken'

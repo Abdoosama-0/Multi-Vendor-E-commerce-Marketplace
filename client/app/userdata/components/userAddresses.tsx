@@ -1,3 +1,4 @@
+// User addresses section on the account page
 'use client'
 
 import { useState } from "react";
@@ -8,6 +9,7 @@ interface userAddressesProps {
   addresses: address[]
 }
 
+// Shows the addresses and management buttons
 export default function UserAddresses({ addresses }: userAddressesProps) {
   const [addAddress, setAddAddress] = useState<boolean>(false)
   const [editAddress, setEditAddress] = useState<boolean>(false)

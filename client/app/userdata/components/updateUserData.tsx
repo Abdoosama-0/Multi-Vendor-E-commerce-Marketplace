@@ -1,3 +1,4 @@
+// Edit account data modal
 'use client'
 
 import { useState } from "react"
@@ -9,10 +10,12 @@ interface UserMainDataProps {
   setData: (arg0: userData) => void
 }
 
+// Renders the edit form
 export default function UpdateUserData({ setClicked, clicked, data, setData }: UserMainDataProps) {
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
 
+  // Updates a form field value
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!data) return;
     setData({
@@ -21,6 +24,7 @@ export default function UpdateUserData({ setClicked, clicked, data, setData }: U
     });
   }
 
+  // Saves the new data
   const updateData = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);

@@ -1,9 +1,11 @@
+// Inventory page: view and update quantities
 'use client'
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { api, useFetch, PLACEHOLDER_IMG, type ProductT } from '@/lib/api'
 import { Async, Btn, Pagination, inputCls } from '@/components/ui'
 
+// Shows the products and their quantities
 function Inventory() {
   const sp = useSearchParams()
   const [stock, setStock] = useState(sp.get('stock') || '')
@@ -13,6 +15,7 @@ function Inventory() {
   const { data, error, loading, reload } = useFetch<{ products: ProductT[]; currentPage: number; totalPages: number }>(`/seller/products?${qs}`)
   const [edits, setEdits] = useState<Record<string, string>>({})
 
+  // Saves the new quantity
   const save = async (p: ProductT) => {
     const r = await api(`/seller/products/${p._id}/stock`, { method: 'PATCH', body: { quantity: Number(edits[p._id]) } })
     if (!r.ok) { alert(r.data.message); return }
@@ -49,4 +52,5 @@ function Inventory() {
     </div>
   )
 }
+// The page itself, wrapped in Suspense
 export default function InventoryPage() { return <Suspense><Inventory /></Suspense> }

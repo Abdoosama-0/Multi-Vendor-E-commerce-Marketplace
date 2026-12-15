@@ -1,14 +1,17 @@
+// Deleted products and restoring them
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
 import { api, useFetch, PLACEHOLDER_IMG, type ProductT } from '@/lib/api'
 import { Async, Btn, Pagination, inputCls } from '@/components/ui'
 
+// Lists deleted products
 export default function DeletedProducts() {
   const [page, setPage] = useState(1)
   const { data, error, loading, reload } = useFetch<{ products: ProductT[]; currentPage: number; totalPages: number }>(`/seller/products/deleted?page=${page}`)
   const [qty, setQty] = useState<Record<string, string>>({})
 
+  // Restores a product with a new quantity
   const restore = async (p: ProductT) => {
     const r = await api(`/seller/products/${p._id}/restore`, { method: 'POST', body: { quantity: Number(qty[p._id]) } })
     if (!r.ok) alert(r.data.message)
