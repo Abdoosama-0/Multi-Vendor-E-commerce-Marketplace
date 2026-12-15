@@ -1,194 +1,222 @@
-# E-Commerce Platform
+# FastStore – Multi-Vendor E-Commerce Marketplace
 
-## Project Overview
+FastStore is a full-stack multi-vendor marketplace. Independent sellers apply to open a store, a platform administrator reviews and approves each application, and every approved store manages its own products, categories, inventory and orders. Customers browse all stores and buy from several of them through a single cart, paying cash on delivery.
 
-This is a full-stack e-commerce platform built using Next.js, TypeScript, React, Node.js, Express, and MongoDB. It provides a complete shopping experience for users with features like product management, shopping cart functionality, order tracking, and a robust admin dashboard.
+The client is built with Next.js, React and TypeScript, and the server is a REST API built with Node.js, Express and MongoDB.
 
-## 🌐 Live Preview
-The project is deployed on Railway — Frontend and Backend are hosted as separate services.
-[Go to Live demo](https://ecommerce-platform-sage.vercel.app/)
+## 🌐 Live Demo
 
+**[https://multi-vendor-e-commerce-marketplace-teal.vercel.app/](https://multi-vendor-e-commerce-marketplace-teal.vercel.app/)**
+
+The front end and the back end are deployed on **Vercel** as two separate projects, and the database is hosted on **MongoDB Atlas**.
+
+---
+
+## ✨ Features
+
+### Customers
+* Browse all approved stores, search them and filter them by specialization.
+* Open a store page, browse its categories and products, then search and sort them.
+* Log in with a username and password or a Google account. Registration is confirmed with an email code (OTP), and a forgotten password can be reset by email.
+* Add products from different stores to one cart. A guest cart is moved to the account after login.
+* Check out once: the order is split automatically into one order per store, and payment is **cash on delivery**.
+* Track orders by status, cancel a pending order, and manage personal data and saved addresses.
+
+### Sellers (store owners)
+* Apply for a store (name, URL, logo, cover image, description, specialization).
+* After approval, use a private seller dashboard: sales overview, products, categories, inventory with low-stock alerts, store orders and store settings.
+* Move each order through its allowed statuses: `pending` → `shipped` → `delivered`, or `cancelled` before delivery (stock is restored).
+
+### Platform administrator
+* Platform overview with statistics.
+* Review store applications, then approve, reject (with a reason), suspend, reactivate or edit any store.
+* Manage users (search, filter by role, ban and unban), view all platform orders, and change platform settings such as closing new store applications.
+
+### Roles and security
+* Three roles: `SUPER_ADMIN`, `STORE_OWNER` (granted only when a store is approved) and `CUSTOMER`. Roles are always read from the database.
+* Seller routes (`/seller/*`) find the store from the logged-in user and limit every query to that store, so a seller can never read or change another store's data.
+* Order prices are always taken from the database, never from the request.
+
+---
+
+## 📸 Screenshots
+
+| Home page | All stores |
+|---|---|
+| ![Home page](docs/screenshots/01-home.jpg) | ![All stores](docs/screenshots/02-stores.jpg) |
+
+| Product page | Login |
+|---|---|
+| ![Product page](docs/screenshots/03-product.jpg) | ![Login](docs/screenshots/04-login.jpg) |
+
+| Checkout (cash on delivery) | My orders |
+|---|---|
+| ![Checkout](docs/screenshots/05-checkout.jpg) | ![My orders](docs/screenshots/06-my-orders.jpg) |
+
+| Store application | Seller dashboard |
+|---|---|
+| ![Store application](docs/screenshots/07-create-store.jpg) | ![Seller dashboard](docs/screenshots/08-seller-dashboard.jpg) |
+
+| Seller products | Store orders |
+|---|---|
+| ![Seller products](docs/screenshots/09-seller-products.jpg) | ![Store orders](docs/screenshots/10-store-orders.jpg) |
+
+| Admin overview | Reviewing a store application |
+|---|---|
+| ![Admin overview](docs/screenshots/11-admin-overview.jpg) | ![Store approval](docs/screenshots/12-store-approval.jpg) |
+
+| Users management | |
+|---|---|
+| ![Users management](docs/screenshots/13-admin-users.jpg) | |
+
+---
+
+## 🛠️ Tech Stack
+
+* **Front end:** Next.js, React, TypeScript, Tailwind CSS
+* **Back end:** Node.js, Express, MongoDB (Mongoose), Redis
+* **Authentication:** JWT in an HTTP-only cookie, Passport.js (local and Google OAuth), bcrypt
+* **Images:** Multer and Cloudinary
+* **Email:** Nodemailer (Gmail)
+* **Hosting:** Vercel (client and server) and MongoDB Atlas (database)
 
 ## 📂 Project Structure
 
-### 🔸 User Interface
+```
+ecommerce-platform/
+├── client/          Next.js front end (pages in app/, shared UI in components/)
+└── server/          Express API
+    ├── config/      database, Redis, Passport, Cloudinary, constants
+    ├── controllers/ request handlers
+    ├── Middleware/  authentication, roles, store ownership, errors
+    ├── models/      Mongoose models (User, Store, Product, Category, Order, …)
+    ├── routes/      API routes
+    ├── services/    email templates and notifications
+    ├── utils/       shared helpers
+    └── scripts/     e2e.test.js (automated end-to-end API test)
+```
 
-#### 🏠 1. Categories Page
-
-* The landing page displays all **product categories**.
-* Users can click any category to view its products.
-  ![image](https://i.postimg.cc/QC6FvzYC/Screenshot-2025-06-14-191218.png)
-
-#### 📦 2. Products Listing
-
-* Inside each category, all available products are shown.
-  ![image](https://i.postimg.cc/mrMFh8kp/Screenshot-2025-06-14-191748.png)
-* Clicking a product opens a **detailed view** with more information.
-* Users can choose a quantity, **add to cart**, or proceed directly to purchase.
-  ![image](https://i.postimg.cc/LXL7CKXk/Screenshot-2025-06-14-193211.png)
-
-#### 🔐 3. Authentication Flow
-
-* Before purchasing, the user must **log in**.
-   ![image](https://i.postimg.cc/P5jvR04X/Screenshot-2025-06-14-200658.png)
-* If they don’t have an account, they can register quickly.
-    ![image](https://i.postimg.cc/rmP82t2G/Screenshot-2025-06-14-200714.png)
-* The **guest cart** is automatically transferred to their user account after login.
-
-
-#### 🛍️ 4. Checkout Process
-
-* Users choose a **shipping address** (payment is **cash on delivery** only).
-* If no address is stored, they can **add a new one**.
-* Once completed, the order is sent to the admin for processing.
-  ![image](https://i.postimg.cc/Wzcs4ctt/Screenshot-2025-06-14-210938.png)
-
-#### 📃 5. My Orders 
-
-* Displays all orders made by the user with full details.
-* Shows current **order status**: `Pending`, `Shipped`, etc.
-  ![image](https://i.postimg.cc/Y0NMGDmR/Screenshot-2025-06-14-200522.png)
-
-#### 👤 6. User information 
-* Allows updating personal information.
-* Manage addresses: **add**, **edit**, or **delete**.
-  ![image](https://i.postimg.cc/T2nR41Hb/Screenshot-2025-06-14-200550.png)
+Main pages: `/` marketplace, `/stores` all stores, `/<storeSlug>` storefront, `/<storeSlug>/products/<productSlug>` product, `/cart` cart and checkout, `/userOrders` my orders, `/userdata` profile, `/create-store` store application, `/dashboard` seller dashboard, `/admin` platform admin.
 
 ---
 
-### 🔸 Admin Dashboard
+## 🚀 Getting Started (local)
 
-If the logged-in user is an **admin**, they get access to additional features through the **Admin Dashboard**:
+### Requirements
+* [Node.js](https://nodejs.org/) 20 or 24
+* [MongoDB](https://www.mongodb.com/try/download/community) running locally, or a MongoDB Atlas connection string
+* [Redis](https://redis.io/) (used for the registration OTP and password-reset tokens), local or hosted
+* A Cloudinary account (image upload), a Gmail account with an app password (emails) and, optionally, Google OAuth credentials
 
-#### 👥 1. Users Management
+### 1. Clone the repository
+```bash
+git clone https://github.com/Abdoosama-0/Multi-Vendor-E-commerce-Marketplace.git
+cd Multi-Vendor-E-commerce-Marketplace
+```
 
-* View all users.
-* Ability to **ban** any user.
-  ![image](https://i.postimg.cc/RFnRYTkH/Screenshot-2025-06-14-200753.png)
+### 2. Configure the server
+Create `server/.env` with the variables listed in the [environment variables](#-environment-variables) table, for example:
+```env
+MONGODB_URI=mongodb://127.0.0.1:27017/faststore
+SECRET_TOKEN=any_long_random_string
+REDIS_URL=redis://127.0.0.1:6379
+FRONT_URL=http://localhost:3000
+Server_PORT=5000
+CLOUD_NAME=your_cloudinary_cloud_name
+API_KEY=your_cloudinary_api_key
+API_SECRET=your_cloudinary_api_secret
+EMAIL_USER=your_gmail_address
+EMAIL_PASS=your_gmail_app_password
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+CALLBACK_URL=http://localhost:5000/auth/google/callback
+SUPER_ADMIN_EMAIL=admin@example.com
+```
 
-#### 📚 2. Categories Management
+### 3. Configure the client
+Create `client/.env.local`:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
 
-* View, add, and delete categories.
-    ![image](https://i.postimg.cc/vTxGYHGJ/Screenshot-2025-06-14-200813.png)
-* View products within categories.
-* Filter to show **deleted** or **out-of-stock** products.
-  ![image](https://i.postimg.cc/yYnFv5DG/Screenshot-2025-06-14-200834.png)
-* Edit product details: name, price, quantity, description, etc.
-  ![image](https://i.postimg.cc/3rzvgk0D/Screenshot-2025-06-14-200852.png)
+### 4. Install and run the server
+```bash
+cd server
+npm install
+npm run dev
+```
+The API runs on `http://localhost:5000`.
 
-#### 📦 3. Orders Management
+### 5. Install and run the client (in a second terminal)
+```bash
+cd client
+npm install
+npm run dev
+```
+Open `http://localhost:3000` in the browser.
 
-* View all orders across the platform.
-  ![image](https://i.postimg.cc/ZYWNB8nS/Screenshot-2025-06-14-200922.png)
-* Change order status (e.g., from `Pending` to `Shipped`).
-  ![image](https://i.postimg.cc/Hs573Tbv/Screenshot-2025-06-14-200948.png)
+### 6. Create the first administrator
+New accounts are always `CUSTOMER`. Register normally through the site, then give your account the admin role in MongoDB:
+```js
+db.users.updateOne({ email: "you@example.com" }, { $set: { role: "SUPER_ADMIN" } })
+```
 
 ---
-## Tech Stack 🛠️ 
 
-* **Frontend:**
-  * Next.js
-  * React
-  * TypeScript
-  * Tailwind CSS
-* **Backend:**
-  * Node.js
-  * Express
-  * MongoDB with Mongo Atlas
-  * JWT for authentication
-  * Passport.js for user sessions
-  * bcrypt for password hashing
-  * Multer & Cloudinary for image upload
+## 🔑 Environment Variables
 
+### Server (`server/.env`)
 
-## Installation
+| Variable | Required | Description |
+|---|---|---|
+| `MONGODB_URI` | Yes | MongoDB connection string (local or Atlas), including the database name |
+| `SECRET_TOKEN` | Yes | Secret key used to sign the JWT login tokens |
+| `REDIS_URL` | Yes | Redis connection URL, used for registration OTP codes and password-reset tokens |
+| `FRONT_URL` | Yes | Address of the front end, used in links inside emails (e.g. password reset) |
+| `CLOUD_NAME` | Yes | Cloudinary cloud name (product and store images) |
+| `API_KEY` | Yes | Cloudinary API key |
+| `API_SECRET` | Yes | Cloudinary API secret |
+| `EMAIL_USER` | Yes | Gmail address that sends the emails |
+| `EMAIL_PASS` | Yes | Gmail app password for `EMAIL_USER` |
+| `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID ("Sign in with Google") |
+| `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
+| `CALLBACK_URL` | Yes | Google OAuth callback: `<server URL>/auth/google/callback` (must also be added in Google Cloud Console) |
+| `SUPER_ADMIN_EMAIL` | No | Comma-separated emails that receive new store-application notices. If empty, the platform setting is used, then all `SUPER_ADMIN` accounts |
+| `Server_PORT` | No | Port of the API when run locally (default `5000`) |
 
-1. Clone the repository:
+### Client (`client/.env.local`)
 
-   ```bash
-   git clone https://github.com/Abdoosama-0/ecommerce-platform.git
-   ```
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Yes | Address of the back end, without a trailing `/` (e.g. `http://localhost:5000`) |
 
-2. Navigate to the project directory:
+> Never commit `.env` or `.env.local`; they contain secrets. `NEXT_PUBLIC_API_URL` is sent to the browser, so it must hold only the public API address.
 
-   ```bash
-   cd ecommerce-platform
-   ```
-
-3. Set up environment variables in server file (.env file):
-
-   ```
-   
-    GOOGLE_CLIENT_ID=your_GOOGLE_CLIENT_ID
-    GOOGLE_CLIENT_SECRET=your_GOOGLE_CLIENT_SECRET
-    CALLBACK_URL=your_CALLBACK_URL
-    COOKIE_SECRET=your_COOKIE_SECRET
-    CLOUD_NAME=your_CLOUD_NAME
-    API_KEY=your_API_KEY
-    API_SECRET=your_API_SECRET
-    SECRET_TOKEN=your_SECRET_TOKEN
-    Client_URL=your_Client_URL
-    MONGODB_URI=your_mongodb_connection_string
-   ```
-
-4. Set up environment variables in client file (.env.local file):
-
-  ```
-  NEXT_PUBLIC_API_URL=you_API_URL
-  ```
-
-
-5. Install dependencies and run for both backend and frontend:
-
-   ```bash
-   cd server
-   npm install
-   npm run dev
-   cd ../client
-   npm install
-   npm run dev
-   ```
 ---
 
-## 📱 Responsive Design
+## 🧪 Automated Tests
 
-* The application is **fully responsive** and works seamlessly across all screen sizes.
-  ![image](https://i.postimg.cc/rFbpVC3m/Screenshot-2025-06-18-055028.png)
+`server/scripts/e2e.test.js` is an end-to-end API test with **83 checks**. It starts the server on a temporary local database and sends real requests as different users to check roles, the store approval workflow, isolation between stores, multi-store checkout, stock handling and order status transitions.
+
+```bash
+cd server
+# macOS / Linux
+MONGODB_URI=mongodb://127.0.0.1:27017/faststore_e2e_test node scripts/e2e.test.js
+# Windows PowerShell
+$env:MONGODB_URI="mongodb://127.0.0.1:27017/faststore_e2e_test"; node scripts/e2e.test.js
+```
+
+The script refuses to run against a non-local database and **deletes the database it is given**, so always use a separate test database name. The expected result is `83 passed, 0 failed`.
 
 ---
 
 ## ☁️ Deployment
 
-* Hosted on **Railway**:
+* **Front end:** Vercel project with root directory `client`, and `NEXT_PUBLIC_API_URL` set to the back-end URL.
+* **Back end:** Vercel project with root directory `server`, Node.js 24, and the server variables above (with `FRONT_URL` set to the front-end URL).
+* **Database:** MongoDB Atlas. Allow access from Vercel under *Network Access* (`0.0.0.0/0`).
+* **Redis:** a hosted Redis service (for example Upstash or Redis Cloud) for `REDIS_URL`.
 
-  * Frontend and Backend deployed as separate services.
-* MongoDB hosted via **Mongo Atlas**.
+## 📬 Contact
 
-## Contact
-
-* **email:** abdalrhman.osama.mostafa@gmail.com
-
-## Multi-vendor marketplace
-
-FastStore is a marketplace: independent sellers apply for a store, a SUPER_ADMIN approves it, and each store has its own
-products, categories, inventory and orders.
-
-**URLs** — `/` marketplace, `/<storeSlug>` storefront, `/<storeSlug>/products/<productSlug>`, `/create-store` (apply),
-`/dashboard` (seller), `/admin` (platform admin).
-
-**Roles** — `SUPER_ADMIN`, `STORE_OWNER` (granted only when the store is approved), `CUSTOMER`. Roles are always read from
-the database; seller routes (`/seller/*`) resolve the store from the logged-in user and scope every query by it, so ids in a
-request can never reach another store's data.
-
-**First admin** — new accounts are always `CUSTOMER`. Register normally, then set the role in the database:
-
-```
-db.users.updateOne({ email: "you@example.com" }, { $set: { role: "SUPER_ADMIN" } })
-```
-
-**Env** — `SUPER_ADMIN_EMAIL` (comma separated) receives new-application emails; without it the platform setting, then all
-SUPER_ADMIN accounts, are used. Existing `EMAIL_USER` / `EMAIL_PASS` are reused for sending.
-
-**API checks** — `server/scripts/e2e.test.js` runs ~90 assertions (roles, approval workflow, ownership isolation, multi-store
-checkout) against a throwaway local MongoDB: `MONGODB_URI=mongodb://127.0.0.1:27017/mm_test node scripts/e2e.test.js`
-(it refuses non-local URIs and drops the database it is pointed at).
+* **Email:** abdalrhman.osama.mostafa@gmail.com
