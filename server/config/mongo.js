@@ -10,7 +10,7 @@ mongoose.connect(process.env.MONGODB_URI)
 console.log("✅ Connected to database ")
 
 }catch(error){
-    console.log("connection failed")
+    console.log("connection failed:", error.message)
 }
 }
 connectDB(); 
