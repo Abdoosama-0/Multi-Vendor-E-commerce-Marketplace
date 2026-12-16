@@ -31,7 +31,7 @@ const RESERVED_SLUGS = [
   'admin', 'dashboard', 'auth', 'login', 'register', 'cart', 'api',
   'stores', 'store', 'mine', 'userdata', 'userorders', 'orders', 'create-store',
   'checkout', 'settings', 'static', 'public', '_next', 'favicon', 'faststore',
-  'logout', 'products', 'search', 'about', 'contact', 'help', 'support',
+  'logout', 'products', 'search', 'browse', 'delivery', 'about', 'contact', 'help', 'support',
 ]
 
 const ORDER_STATUSES = ['pending', 'shipped', 'delivered', 'cancelled']
@@ -46,6 +46,9 @@ const ORDER_TRANSITIONS = {
 
 const LOW_STOCK_THRESHOLD = 5
 
+// How long the shipping company's "confirm delivery" link keeps working
+const DELIVERY_LINK_DAYS = 14
+
 module.exports = {
   ROLES,
   STORE_STATUS,
@@ -54,4 +57,5 @@ module.exports = {
   ORDER_STATUSES,
   ORDER_TRANSITIONS,
   LOW_STOCK_THRESHOLD,
+  DELIVERY_LINK_DAYS,
 }

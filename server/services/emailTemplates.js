@@ -213,6 +213,85 @@ const orderConfirmation = ({ customer, orders, ordersUrl }) => ({
   text: `Thanks for your order. Track it: ${ordersUrl}`,
 })
 
+// Full delivery address on one line
+const fullAddress = (a = {}) =>
+  [a.government, a.city, a.area, a.street, a.buildingNumber && `Building ${a.buildingNumber}`, a.departmentNumber && `Apt ${a.departmentNumber}`]
+    .filter(Boolean)
+    .join(', ')
+
+// Table of the ordered items and the total
+const itemsTable = (order, totalLabel = 'Total') => `
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid ${BRAND.border};border-radius:8px;border-collapse:separate;">
+    ${order.products.map((p) => row(esc(p.title), `${esc(p.quantity)} × ${esc(p.price)} EGP`)).join('')}
+    ${row(totalLabel, `<strong>${esc(order.totalPrice)} EGP</strong>`)}
+  </table>`
+
+const orderNo = (order) => String(order._id).slice(-8)
+
+// Email to the shipping company: delivery details and the "confirm delivery" button
+const courierShipment = ({ store, order, customer, confirmUrl, expiresAt }) => ({
+  subject: `Delivery request #${orderNo(order)} from ${store.name} – FastStore`,
+  html: layout({
+    preheader: `Collect ${order.totalPrice} EGP cash on delivery`,
+    heading: 'New delivery request',
+    body: `
+      <p style="color:${BRAND.dark};font-size:15px;line-height:1.6;"><strong>${esc(store.name)}</strong> has handed you order <strong>#${esc(orderNo(order))}</strong> to deliver.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid ${BRAND.border};border-radius:8px;border-collapse:separate;margin-bottom:16px;">
+        ${row('Customer', esc(customer.name))}
+        ${row('Phone', esc(customer.phone || '-'))}
+        ${row('Address', esc(fullAddress(order.address)))}
+        ${row('Collect (cash)', `<strong>${esc(order.totalPrice)} EGP</strong>`)}
+      </table>
+      ${itemsTable(order)}
+      <p style="color:${BRAND.dark};font-size:15px;line-height:1.6;margin-top:20px;">After you hand the order to the customer, press the button below and confirm on the page that opens.</p>
+      ${button('Confirm delivery', confirmUrl)}
+      <p style="font-size:12px;color:${BRAND.muted};">This link is only for you and works until ${esc(formatDate(expiresAt))}. Do not forward it.</p>`,
+  }),
+  text: `Delivery request #${orderNo(order)} from ${store.name}. Customer: ${customer.name}, ${customer.phone || '-'}. Address: ${fullAddress(order.address)}. Collect ${order.totalPrice} EGP. After delivery confirm here: ${confirmUrl}`,
+})
+
+// Email to the customer: the order left the store
+const orderShipped = ({ customer, store, order, ordersUrl }) => ({
+  subject: `Your order from ${store.name} is on its way – FastStore`,
+  html: layout({
+    preheader: 'Your order was handed to the shipping company',
+    heading: 'Your order is on its way',
+    body: `
+      <p style="color:${BRAND.dark};font-size:15px;line-height:1.6;">Hi ${esc(customer.name)}, <strong>${esc(store.name)}</strong> has handed your order <strong>#${esc(orderNo(order))}</strong> to the shipping company. Please have <strong>${esc(order.totalPrice)} EGP</strong> ready to pay on delivery.</p>
+      ${itemsTable(order)}
+      ${button('View my orders', ordersUrl)}`,
+  }),
+  text: `Your order #${orderNo(order)} from ${store.name} is on its way. Pay ${order.totalPrice} EGP on delivery. ${ordersUrl}`,
+})
+
+// Email to the customer: the order was delivered
+const orderDelivered = ({ customer, store, order, ordersUrl }) => ({
+  subject: `Your order from ${store.name} was delivered – FastStore`,
+  html: layout({
+    preheader: 'Thank you for shopping on FastStore',
+    heading: 'Your order was delivered',
+    body: `
+      <p style="color:${BRAND.dark};font-size:15px;line-height:1.6;">Hi ${esc(customer.name)}, your order <strong>#${esc(orderNo(order))}</strong> from <strong>${esc(store.name)}</strong> was delivered. Thank you for shopping on FastStore.</p>
+      ${itemsTable(order)}
+      ${button('View my orders', ordersUrl)}`,
+  }),
+  text: `Your order #${orderNo(order)} from ${store.name} was delivered. Thank you! ${ordersUrl}`,
+})
+
+// Email to the store owner: the shipping company confirmed the delivery
+const orderDeliveredSeller = ({ store, owner, order, customer, ordersUrl }) => ({
+  subject: `Order #${orderNo(order)} was delivered – FastStore`,
+  html: layout({
+    preheader: `${order.totalPrice} EGP collected on delivery`,
+    heading: 'Order delivered',
+    body: `
+      <p style="color:${BRAND.dark};font-size:15px;line-height:1.6;">Hi ${esc(owner.name)}, the shipping company confirmed that order <strong>#${esc(orderNo(order))}</strong> for <strong>${esc(customer.name)}</strong> was delivered.</p>
+      ${itemsTable(order)}
+      ${button('Manage orders', ordersUrl)}`,
+  }),
+  text: `Order #${orderNo(order)} for ${customer.name} was delivered. ${ordersUrl}`,
+})
+
 module.exports = {
   frontUrl,
   newStoreApplication,
@@ -222,4 +301,8 @@ module.exports = {
   storeReactivated,
   newOrderForSeller,
   orderConfirmation,
+  courierShipment,
+  orderShipped,
+  orderDelivered,
+  orderDeliveredSeller,
 }

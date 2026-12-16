@@ -1,17 +1,24 @@
 // "Forgot password" page
 "use client";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 
 // Renders the email form
 export default function ForgetPasswordPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  // true while the request is on its way, so only one email is sent per click
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   // Requests a password reset link
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setMessage("");
 
     try {
       const res = await fetch(
@@ -34,6 +41,9 @@ export default function ForgetPasswordPage() {
     } catch (err) {
       setMessage("Something went wrong, please try again later.");
       console.log(err);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
     }
   };
 
@@ -74,16 +84,18 @@ export default function ForgetPasswordPage() {
           {/* Submit */}
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-lg hover:bg-indigo-700 transition shadow-md"
+            disabled={sending}
+            aria-busy={sending}
+            className="w-full py-3 rounded-xl bg-indigo-600 text-white font-semibold text-lg hover:bg-indigo-700 transition shadow-md disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
           >
-            Send Reset Link
+            {sending ? "Sending..." : "Send Reset Link"}
           </button>
         </form>
 
         {/* Back to Login */}
         <div className="flex justify-center mt-6 text-sm text-slate-700">
           <p
-            onClick={() => router.push("/login")}
+            onClick={() => router.push("/auth/login")}
             className="cursor-pointer hover:text-indigo-600 hover:underline"
           >
             Back to Login

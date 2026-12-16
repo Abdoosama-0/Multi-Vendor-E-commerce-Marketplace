@@ -117,7 +117,8 @@ export function Async({
   return <>{children}</>
 }
 
-// Image picker with preview
+// Image picker with preview: a button to choose or change the image,
+// and a red ✕ on the preview to remove a newly chosen image
 export function ImagePicker({
   label,
   current,
@@ -131,27 +132,63 @@ export function ImagePicker({
   error?: string
   round?: boolean
 }) {
-  const [preview, setPreview] = React.useState<string | undefined>(current)
-  // Updates the preview when the current image changes
-  React.useEffect(() => setPreview(current), [current])
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const [file, setFile] = React.useState<File | null>(null)
+  // preview of the chosen file, freed again when the file changes
+  const filePreview = React.useMemo(() => (file ? URL.createObjectURL(file) : undefined), [file])
+  React.useEffect(() => () => { if (filePreview) URL.revokeObjectURL(filePreview) }, [filePreview])
+  const preview = filePreview || current
+  const box = round ? 'w-20 h-20 rounded-full' : 'w-32 h-20 rounded-xl'
+
+  // Keeps the chosen file and tells the parent form
+  const choose = (f: File | null) => {
+    setFile(f)
+    onFile(f)
+    // clear the input so the same file can be chosen again after removing it
+    if (inputRef.current) inputRef.current.value = ''
+  }
+
   return (
     <Field label={label} error={error}>
-      <div className="flex items-center gap-4">
-        {preview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className={`h-20 object-cover border border-slate-200 ${round ? 'w-20 rounded-full' : 'w-32 rounded-xl'}`} />
-        ) : (
-          <div className={`h-20 bg-slate-100 border border-dashed border-slate-300 ${round ? 'w-20 rounded-full' : 'w-32 rounded-xl'}`} />
-        )}
+      <div className="flex items-center gap-4 min-w-0">
+        <div className="relative shrink-0">
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt={`${label} preview`} className={`${box} object-cover border border-slate-200`} />
+          ) : (
+            <div className={`${box} bg-slate-100 border border-dashed border-slate-300`} />
+          )}
+          {file && (
+            <button
+              type="button"
+              onClick={() => choose(null)}
+              aria-label={`Remove ${label.toLowerCase()}`}
+              title="Remove image"
+              className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        <div className="flex flex-col items-start gap-1 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
+          >
+            {preview ? 'Change image' : '+ Add image'}
+          </button>
+          {/* long file names are cut with "…" so they stay inside the box */}
+          <span className="text-xs text-slate-500 truncate max-w-full" title={file?.name}>
+            {file ? file.name : current ? 'Current image' : 'No image chosen'}
+          </span>
+        </div>
         <input
+          ref={inputRef}
           type="file"
           accept="image/png,image/jpeg,image/avif"
-          className="text-sm"
-          onChange={(e) => {
-            const f = e.target.files?.[0] || null
-            onFile(f)
-            if (f) setPreview(URL.createObjectURL(f))
-          }}
+          className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f) }}
         />
       </div>
     </Field>

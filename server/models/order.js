@@ -40,9 +40,20 @@ const orderSchema = new Schema({
   totalPrice: { type: Number, default: 0 },
   address: { type: addressSchema, required: true },
   paymentMethod: { type: String, default: 'cash on delivery' },
+
+  // Delivery by a shipping company that has no account: when the store ships the order,
+  // the company gets an email with a secret link to confirm the delivery.
+  courierEmail: { type: String },
+  // only a hash of the secret is stored, so the link cannot be rebuilt from the database
+  deliveryTokenHash: { type: String, select: false },
+  deliveryTokenExpires: { type: Date, select: false },
+  shippedAt: { type: Date },
+  deliveredAt: { type: Date },
+  deliveredBy: { type: String, enum: ['courier', 'store'] },
 })
 
 orderSchema.index({ store: 1, status: 1, createdAt: -1 })
 orderSchema.index({ userId: 1, status: 1, createdAt: -1 })
+orderSchema.index({ deliveryTokenHash: 1 }, { sparse: true })
 
 module.exports = mongoose.model('Order', orderSchema)

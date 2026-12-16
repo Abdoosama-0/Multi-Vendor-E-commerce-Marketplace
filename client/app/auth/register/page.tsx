@@ -1,6 +1,6 @@
 // Create account page
 'use client'
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useRouter } from "next/navigation";
 import Link from 'next/link';
 
@@ -14,10 +14,18 @@ export default function RegisterForm() {
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  // true while the request is on its way, so the form cannot be sent twice
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
 
   // Sends the registration data and requests an OTP code
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // ignore extra clicks (or Enter presses) until the server answers
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setMessage('');
 
     const formData = { username, password, email, name, phone };
 
@@ -31,14 +39,19 @@ export default function RegisterForm() {
       const data = await res.json();
       if (!res.ok) {
         setMessage(data.message);
+        sendingRef.current = false;
+        setSending(false);
         return;
       }
 
       alert(data.message);
-     router.push(`auth/verify-otp?email=${email}`);
+      // the button stays disabled while moving to the code page
+      router.push(`/auth/verify-otp?email=${encodeURIComponent(email)}`);
     } catch (err) {
       alert('Something went wrong, please try again later');
       console.log(err);
+      sendingRef.current = false;
+      setSending(false);
     }
   };
 
@@ -103,9 +116,11 @@ export default function RegisterForm() {
 
           <button
             type="submit"
-            className="w-full bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 transition duration-200"
+            disabled={sending}
+            aria-busy={sending}
+            className="w-full bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 transition duration-200 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
           >
-            Register
+            {sending ? 'Sending...' : 'Register'}
           </button>
 
           <div className='flex justify-between text-sm '>

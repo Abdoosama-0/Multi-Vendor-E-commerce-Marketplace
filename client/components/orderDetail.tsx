@@ -1,19 +1,51 @@
 // Order details view (shared by store owner and admin)
 'use client'
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { api, money } from '@/lib/api'
-import { Btn, Card, StatusBadge } from '@/components/ui'
+import { Btn, Card, StatusBadge, inputCls } from '@/components/ui'
 
 const NEXT: Record<string, string[]> = { pending: ['shipped', 'cancelled'], shipped: ['delivered', 'cancelled'], delivered: [], cancelled: [] }
 
 /** Shared by the seller (can change status) and the platform admin (read only). */
 // Shows the customer, address and products
 export default function OrderDetail({ order, back, editable, reload }: { order: any; back: string; editable?: boolean; reload?: () => void }) {
+  // the "Ship" dialog that asks for the shipping company's email
+  const [shipOpen, setShipOpen] = useState(false)
+  const [courierEmail, setCourierEmail] = useState('')
+  const [shipError, setShipError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  // Escape closes the dialog
+  useEffect(() => {
+    if (!shipOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy) setShipOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shipOpen, busy])
+
   // Changes the order status
   const change = async (status: string) => {
+    if (status === 'shipped') { setShipError(''); setShipOpen(true); return }
     if (status === 'cancelled' && !confirm('Cancel this order? Stock will be returned to your inventory.')) return
+    if (status === 'delivered' && !confirm('Mark this order as delivered? Do this only if the shipping company told you it was delivered.')) return
+    setBusy(true)
     const r = await api(`/seller/orders/${order._id}/status`, { method: 'PATCH', body: { status } })
+    setBusy(false)
     if (!r.ok) alert(r.data.message)
+    reload?.()
+  }
+
+  // Ships the order: the shipping company gets the details and a link to confirm the delivery
+  const ship = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true); setShipError('')
+    const r = await api(`/seller/orders/${order._id}/status`, { method: 'PATCH', body: { status: 'shipped', courierEmail } })
+    setBusy(false)
+    if (!r.ok) { setShipError(r.data.errors?.courierEmail || r.data.message || 'Failed'); return }
+    setShipOpen(false)
+    if (r.data.courierEmailSent === false) alert(r.data.message)
     reload?.()
   }
   const a = order.address || {}
@@ -30,8 +62,22 @@ export default function OrderDetail({ order, back, editable, reload }: { order: 
         </div>
         {editable && NEXT[order.status]?.length > 0 && (
           <div className="flex gap-2 mt-4">
-            {NEXT[order.status].map((s) => <Btn key={s} tone={s === 'cancelled' ? 'danger' : 'primary'} onClick={() => change(s)}>Mark as {s}</Btn>)}
+            {NEXT[order.status].map((s) => (
+              <Btn key={s} disabled={busy} tone={s === 'cancelled' ? 'danger' : 'primary'} onClick={() => change(s)}>
+                {s === 'shipped' ? 'Ship to shipping company' : `Mark as ${s}`}
+              </Btn>
+            ))}
           </div>
+        )}
+        {order.status === 'shipped' && order.courierEmail && (
+          <p className="mt-4 text-sm bg-indigo-50 border border-indigo-100 text-indigo-900 rounded-xl p-3">
+            Handed to the shipping company <b>{order.courierEmail}</b>{order.shippedAt ? ` on ${new Date(order.shippedAt).toLocaleString()}` : ''}. The order becomes delivered when they confirm it from their email.
+          </p>
+        )}
+        {order.status === 'delivered' && order.deliveredAt && (
+          <p className="mt-4 text-sm bg-green-50 border border-green-100 text-green-900 rounded-xl p-3">
+            Delivered on {new Date(order.deliveredAt).toLocaleString()}{order.deliveredBy === 'courier' ? ', confirmed by the shipping company' : order.deliveredBy === 'store' ? ', marked by the store' : ''}.
+          </p>
         )}
       </Card>
       <div className="grid md:grid-cols-2 gap-4">
@@ -58,6 +104,25 @@ export default function OrderDetail({ order, back, editable, reload }: { order: 
         </ul>
         <p className="text-right text-xl font-bold mt-3">Total: {money(order.totalPrice)}</p>
       </Card>
+
+      {shipOpen && (
+        <div onClick={() => !busy && setShipOpen(false)} className="fixed inset-0 z-50 bg-slate-900/90 flex items-center justify-center p-4">
+          <form onSubmit={ship} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="ship-title" className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+            <h2 id="ship-title" className="text-xl font-bold text-slate-800 mb-2">Ship order #{order._id.slice(-8)}</h2>
+            <p className="text-sm text-slate-600 mb-4">
+              Enter the shipping company&apos;s email. They will receive the customer&apos;s address and phone, the items and the amount to collect,
+              with a button to confirm the delivery. The customer will be told the order is on its way.
+            </p>
+            <label htmlFor="courier-email" className="block text-sm font-semibold text-slate-700 mb-1">Shipping company email</label>
+            <input id="courier-email" type="email" required autoFocus className={inputCls} value={courierEmail} onChange={(e) => setCourierEmail(e.target.value)} placeholder="delivery@company.com" />
+            {shipError && <p className="text-sm text-red-600 mt-2">{shipError}</p>}
+            <div className="flex gap-3 justify-end mt-5">
+              <Btn type="button" tone="ghost" disabled={busy} onClick={() => setShipOpen(false)}>Cancel</Btn>
+              <Btn type="submit" disabled={busy}>{busy ? 'Sending...' : 'Ship and send email'}</Btn>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

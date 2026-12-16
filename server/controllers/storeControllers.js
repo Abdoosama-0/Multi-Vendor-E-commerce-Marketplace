@@ -125,6 +125,170 @@ const getStoreProducts = async (req, res) => {
   res.json({ products, currentPage: page, totalPages: Math.ceil(total / limit), totalProducts: total })
 }
 
+// ---- Marketplace search bar ----
+// The search bar has four types: products, stores, categories and store specializations
+// (what a store mainly sells, e.g. Supplements). Everything is limited to approved stores.
+const SEARCH_TYPES = ['products', 'stores', 'categories', 'specializations']
+const searchText = (req) => String(req.query.q || '').trim().slice(0, 80)
+const approvedStoreIds = () => Store.find({ status: STORE_STATUS.APPROVED }).distinct('_id')
+const STORE_CARD_FIELDS = 'name slug logo coverImage description specialization isFeatured'
+
+// Up to 6 quick results shown under the search bar while the user types
+const searchSuggestions = async (req, res) => {
+  const q = searchText(req)
+  const type = SEARCH_TYPES.includes(req.query.type) ? req.query.type : 'products'
+  if (!q) return res.json({ type, items: [] })
+  const re = new RegExp(escapeRegex(q), 'i')
+  const LIMIT = 6
+
+  if (type === 'stores') {
+    const items = await Store.find({ status: STORE_STATUS.APPROVED, name: re }).select('name slug logo specialization').sort({ name: 1 }).limit(LIMIT).collation({ locale: 'en' })
+    return res.json({ type, items })
+  }
+  if (type === 'specializations') {
+    const names = SPECIALIZATIONS.filter((n) => re.test(n))
+    const counts = await Store.aggregate([{ $match: { status: STORE_STATUS.APPROVED, specialization: { $in: names } } }, { $group: { _id: '$specialization', count: { $sum: 1 } } }])
+    const byName = Object.fromEntries(counts.map((c) => [c._id, c.count]))
+    return res.json({ type, items: names.slice(0, LIMIT).map((name) => ({ name, count: byName[name] || 0 })) })
+  }
+  const storeIds = await approvedStoreIds()
+  if (type === 'categories') {
+    const items = await Category.find({ store: { $in: storeIds }, name: re }).select('name categoryPhoto store').populate('store', 'name slug').sort({ name: 1 }).limit(LIMIT).collation({ locale: 'en' })
+    return res.json({ type, items })
+  }
+  const items = await Product.find({ store: { $in: storeIds }, isDeleted: false, quantity: { $gt: 0 }, title: re })
+    .select('title slug price imageUrls store').populate('store', 'name slug').sort({ createdAt: -1 }).limit(LIMIT)
+  res.json({ type, items })
+}
+
+// Stores whose name (by=name) or specialization (by=specialization) matches the search
+const searchStores = async (req, res) => {
+  const q = searchText(req)
+  if (!q) return res.json({ stores: [], currentPage: 1, totalPages: 0, totalStores: 0 })
+  const { page, limit, skip } = parsePaging(req.query, 12, 48)
+  const re = new RegExp(escapeRegex(q), 'i')
+  const query = { status: STORE_STATUS.APPROVED }
+  if (req.query.by === 'specialization') query.specialization = re
+  else query.name = re
+  const [stores, total] = await Promise.all([
+    Store.find(query).select(STORE_CARD_FIELDS).sort({ name: 1 }).skip(skip).limit(limit).collation({ locale: 'en' }),
+    Store.countDocuments(query),
+  ])
+  res.json({ stores, currentPage: page, totalPages: Math.ceil(total / limit), totalStores: total })
+}
+
+// Categories of all approved stores whose name matches the search, with their store and product count
+const searchCategories = async (req, res) => {
+  const q = searchText(req)
+  if (!q) return res.json({ categories: [], currentPage: 1, totalPages: 0, totalCategories: 0 })
+  const { page, limit, skip } = parsePaging(req.query, 24, 48)
+  const storeIds = await approvedStoreIds()
+  const query = { store: { $in: storeIds }, name: new RegExp(escapeRegex(q), 'i') }
+  const [categories, total] = await Promise.all([
+    Category.find(query).select('name description categoryPhoto store').populate('store', 'name slug logo').sort({ name: 1 }).skip(skip).limit(limit).collation({ locale: 'en' }).lean(),
+    Category.countDocuments(query),
+  ])
+  const counts = await Product.aggregate([
+    { $match: { category: { $in: categories.map((c) => c._id) }, isDeleted: false, quantity: { $gt: 0 } } },
+    { $group: { _id: '$category', count: { $sum: 1 } } },
+  ])
+  const byId = Object.fromEntries(counts.map((c) => [String(c._id), c.count]))
+  categories.forEach((c) => { c.productCount = byId[String(c._id)] || 0 })
+  res.json({ categories, currentPage: page, totalPages: Math.ceil(total / limit), totalCategories: total })
+}
+
+// ---- Categories menu (next to the search bar) ----
+// Groups the categories of all approved stores by the store specialization. Categories with the
+// same name in different stores (e.g. "Creatine") are shown once.
+const groupKey = (name) => String(name).trim().toLowerCase()
+
+const getBrowseMenu = async (req, res) => {
+  const stores = await Store.find({ status: STORE_STATUS.APPROVED }).select('_id specialization').lean()
+  const specOf = Object.fromEntries(stores.map((s) => [String(s._id), s.specialization]))
+  const [categories, counts] = await Promise.all([
+    Category.find({ store: { $in: stores.map((s) => s._id) } }).select('name store').lean(),
+    Product.aggregate([
+      { $match: { store: { $in: stores.map((s) => s._id) }, isDeleted: false, quantity: { $gt: 0 } } },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+    ]),
+  ])
+  const countOf = Object.fromEntries(counts.map((c) => [String(c._id), c.count]))
+
+  const menu = new Map() // specialization -> { storeCount, categories: Map(key -> { name, productCount }) }
+  for (const s of stores) {
+    if (!menu.has(s.specialization)) menu.set(s.specialization, { storeCount: 0, categories: new Map() })
+    menu.get(s.specialization).storeCount++
+  }
+  for (const c of categories) {
+    const group = menu.get(specOf[String(c.store)])
+    if (!group) continue
+    const key = groupKey(c.name)
+    const item = group.categories.get(key) || { name: c.name, productCount: 0 }
+    item.productCount += countOf[String(c._id)] || 0
+    group.categories.set(key, item)
+  }
+  // Same order as the specialization list; only specializations that have stores
+  const specializations = SPECIALIZATIONS.filter((n) => menu.has(n)).map((n) => ({
+    name: n,
+    storeCount: menu.get(n).storeCount,
+    categories: [...menu.get(n).categories.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  }))
+  res.json({ specializations })
+}
+
+// Products of one category (by name) in all approved stores of one specialization
+const getBrowseProducts = async (req, res) => {
+  const specialization = String(req.query.specialization || '')
+  const category = String(req.query.category || '').trim().slice(0, 60)
+  if (!SPECIALIZATIONS.includes(specialization) || !category) return res.status(400).json({ message: 'Choose a store type and a category' })
+  const { page, limit, skip } = parsePaging(req.query, 24, 48)
+
+  const storeIds = await Store.find({ status: STORE_STATUS.APPROVED, specialization }).distinct('_id')
+  const categoryIds = await Category.find({ store: { $in: storeIds }, name: new RegExp(`^${escapeRegex(category)}$`, 'i') }).distinct('_id')
+  const query = { store: { $in: storeIds }, category: { $in: categoryIds }, isDeleted: false, quantity: { $gt: 0 } }
+
+  const min = Number(req.query.minPrice)
+  const max = Number(req.query.maxPrice)
+  if (req.query.minPrice !== undefined && req.query.minPrice !== '' && Number.isFinite(min)) query.price = { ...query.price, $gte: min }
+  if (req.query.maxPrice !== undefined && req.query.maxPrice !== '' && Number.isFinite(max)) query.price = { ...query.price, $lte: max }
+
+  const sort = SORTS[req.query.sort] || SORTS.newest
+  const [products, total] = await Promise.all([
+    Product.find(query).select('-isDeleted -__v').populate('store', 'name slug logo').sort(sort).skip(skip).limit(limit).collation({ locale: 'en' }),
+    Product.countDocuments(query),
+  ])
+  res.json({ products, storeCount: storeIds.length, currentPage: page, totalPages: Math.ceil(total / limit), totalProducts: total })
+}
+
+// Searches the products of every approved store by name (the marketplace search bar)
+const searchProducts = async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 80)
+  if (!q) return res.json({ products: [], currentPage: 1, totalPages: 0, totalProducts: 0 })
+  const { page, limit, skip } = parsePaging(req.query, 24, 48)
+  // Only stores that are open to the public; pending, rejected and suspended stores are left out.
+  const storeIds = await Store.find({ status: STORE_STATUS.APPROVED }).distinct('_id')
+  const query = { store: { $in: storeIds }, isDeleted: false, quantity: { $gt: 0 }, title: new RegExp(escapeRegex(q), 'i') }
+
+  const min = Number(req.query.minPrice)
+  const max = Number(req.query.maxPrice)
+  if (req.query.minPrice !== undefined && req.query.minPrice !== '' && Number.isFinite(min)) query.price = { ...query.price, $gte: min }
+  if (req.query.maxPrice !== undefined && req.query.maxPrice !== '' && Number.isFinite(max)) query.price = { ...query.price, $lte: max }
+
+  const sort = SORTS[req.query.sort] || SORTS.newest
+  const [products, total] = await Promise.all([
+    Product.find(query)
+      .select('-isDeleted -__v')
+      .populate('store', 'name slug logo')
+      .populate('category', 'name')
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .collation({ locale: 'en' }),
+    Product.countDocuments(query),
+  ])
+  res.json({ products, currentPage: page, totalPages: Math.ceil(total / limit), totalProducts: total })
+}
+
 // Returns the details of a single product
 const getStoreProduct = async (req, res) => {
   const store = await findPublicStore(req.params.slug)
@@ -230,6 +394,12 @@ const applyForStore = async (req, res) => {
 }
 
 module.exports = {
+  getBrowseMenu,
+  getBrowseProducts,
+  searchSuggestions,
+  searchStores,
+  searchCategories,
+  searchProducts,
   getSpecializations,
   getMarketplaceHome,
   listStores,

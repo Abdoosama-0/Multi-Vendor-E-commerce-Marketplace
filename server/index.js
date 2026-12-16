@@ -42,6 +42,9 @@ app.use('/stores',storeRoutes)
 const sellerRoutes=require('./routes/sellerRoutes')
 app.use('/seller',sellerRoutes)
 
+const deliveryRoutes=require('./routes/deliveryRoutes')
+app.use('/delivery',deliveryRoutes)
+
 const defaultRoutes=require('./routes/defaultRoutes')
 app.use('/',defaultRoutes)
 //=======================Basic Route========================

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import BuyCartForm from "./buyCartForm";
+import LoginRequiredDialog from "@/components/loginRequiredDialog";
 
 interface ProcessProps {
   productsCount: number;
@@ -15,6 +16,7 @@ interface ProcessProps {
 // Renders the summary and buttons
 export default function Process({ productsCount, totalPrice, cart, setCart }: ProcessProps) {
   const [clicked, setClicked] = useState<boolean>(false);
+  const [needLogin, setNeedLogin] = useState<boolean>(false);
   const router = useRouter();
 
   // Empties the cart
@@ -63,7 +65,7 @@ export default function Process({ productsCount, totalPrice, cart, setCart }: Pr
       <button
         onClick={() => {
           if (localStorage.getItem('isLogged') !== 'true') {
-            router.push('/login');
+            setNeedLogin(true);
           } else {
             setClicked(true);
           }
@@ -72,6 +74,8 @@ export default function Process({ productsCount, totalPrice, cart, setCart }: Pr
       >
         Continue Purchase
       </button>
+
+      <LoginRequiredDialog open={needLogin} onClose={() => setNeedLogin(false)} />
 
       {/* Form */}
       <BuyCartForm

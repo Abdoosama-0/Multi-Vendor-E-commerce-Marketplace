@@ -1,7 +1,11 @@
 // Mobile navigation menu
 'use client'
 import Link from "next/link";
-import { useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
+import SearchBar from "./searchBar";
+import { CategoriesList } from "./categoriesMenu";
+import { BiCategory } from "react-icons/bi";
+import { FiChevronDown } from "react-icons/fi";
 import { AiOutlineMenu, AiOutlineClose } from "react-icons/ai";
 import { FiLogOut } from "react-icons/fi";
 import type { NavLink } from "./nav";
@@ -16,6 +20,7 @@ interface MobNavProps {
 
 // Renders the links and logout button
 export default function MobNav({ links, isLogged, logout, setClicked, clicked }: MobNavProps) {
+  const [showCats, setShowCats] = useState(false)
   // Closes the menu when the user scrolls
   useEffect(() => {
     // Closes the menu
@@ -40,6 +45,15 @@ export default function MobNav({ links, isLogged, logout, setClicked, clicked }:
 
       {clicked && (
         <div className="font-light flex flex-col gap-3 w-[75%] absolute right-4 top-full z-40 bg-white p-4 rounded-xl shadow-2xl">
+          <Suspense fallback={null}><SearchBar onSearch={() => setClicked(false)} /></Suspense>
+          <button type="button" onClick={() => setShowCats(!showCats)} aria-expanded={showCats} className="flex items-center gap-2 text-gray-700 text-lg hover:text-indigo-600 text-left cursor-pointer">
+            <BiCategory /><span>categories</span><FiChevronDown className={`transition-transform ${showCats ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {showCats && (
+            <div className="max-h-[50vh] overflow-y-auto rounded-lg border border-slate-200 text-slate-800">
+              <CategoriesList onPick={() => setClicked(false)} />
+            </div>
+          )}
           {links.map((l) => (
             <Link key={l.href} onClick={() => setClicked(false)} href={l.href} className="flex items-center gap-2 text-gray-700 text-lg hover:text-indigo-600">
               {l.icon}<span>{l.label}</span>

@@ -13,6 +13,9 @@ const Store = require('../models/store')
 const { ORDER_STATUSES, ORDER_TRANSITIONS, LOW_STOCK_THRESHOLD } = require('../config/constants')
 const { escapeRegex, slugify, parsePaging, cleanupUploads, isDuplicateKey } = require('../utils/helpers')
 const { validateStoreInput, checkStoreUniqueness } = require('../services/storeValidation')
+const validator = require('validator')
+const { newDeliveryToken, confirmUrl, loadOrderForEmail } = require('../services/delivery')
+const { notifyOrderShipped, notifyOrderDelivered } = require('../services/notifications')
 
 const MAX_IMAGES = 8
 // Checks that the string is a valid ID
@@ -129,6 +132,7 @@ const updateCategory = async (req, res) => {
   category.name = name
   if (req.body.description !== undefined) category.description = String(req.body.description).trim().slice(0, 500)
   if (req.file) category.categoryPhoto = req.file.path
+  else if (req.body.removePhoto === 'true') category.categoryPhoto = '' // the photo is optional, so the seller may remove it
   try {
     await category.save()
   } catch (err) {
@@ -349,7 +353,9 @@ const getOrder = async (req, res) => {
   res.json({ message: 'order found', order })
 }
 
-// Changes the order status; stock is returned if cancelled
+// Changes the order status; stock is returned if cancelled.
+// Shipping needs the shipping company's email: it receives the delivery details
+// and a secret link to confirm the delivery, and the customer is told the order is on its way.
 const updateOrderStatus = async (req, res) => {
   const { status } = req.body || {}
   if (!ORDER_STATUSES.includes(status)) {
@@ -360,10 +366,24 @@ const updateOrderStatus = async (req, res) => {
   if (!ORDER_TRANSITIONS[current.status].includes(status)) {
     return res.status(409).json({ message: `An order that is ${current.status} cannot become ${status}` })
   }
+
+  const set = { status }
+  let token = null
+  if (status === 'shipped') {
+    const courierEmail = typeof req.body.courierEmail === 'string' ? req.body.courierEmail.trim().toLowerCase() : ''
+    if (!courierEmail || !validator.isEmail(courierEmail)) {
+      return res.status(400).json({ message: "Enter the shipping company's email", errors: { courierEmail: 'A valid email is required' } })
+    }
+    token = newDeliveryToken()
+    Object.assign(set, { courierEmail, deliveryTokenHash: token.hash, deliveryTokenExpires: token.expires, shippedAt: new Date() })
+  }
+  if (status === 'delivered') Object.assign(set, { deliveredAt: new Date(), deliveredBy: 'store' })
+  if (status === 'cancelled') set.cancelledBy = 'store'
+
   // Compare-and-set on the previous status so two concurrent updates can't both win (and double-restock).
   const order = await Order.findOneAndUpdate(
     { _id: current._id, store: req.store._id, status: current.status },
-    { $set: { status, ...(status === 'cancelled' ? { cancelledBy: 'store' } : {}) } },
+    { $set: set },
     { new: true }
   )
   if (!order) return res.status(409).json({ message: 'The order was changed by someone else, please reload' })
@@ -372,7 +392,24 @@ const updateOrderStatus = async (req, res) => {
       order.products.map((p) => Product.updateOne({ _id: p.productId, store: req.store._id }, { $inc: { quantity: p.quantity } }))
     )
   }
-  res.json({ message: 'Order status updated successfully', order })
+
+  let courierEmailSent
+  if (status === 'shipped') {
+    const full = await loadOrderForEmail(order._id)
+    const result = await notifyOrderShipped(full, confirmUrl(token.raw), token.expires)
+    courierEmailSent = !!(result && result.success)
+  }
+  if (status === 'delivered') {
+    loadOrderForEmail(order._id).then((full) => notifyOrderDelivered(full)).catch((e) => console.error('delivery email:', e.message))
+  }
+
+  res.json({
+    message: courierEmailSent === false
+      ? 'The order is marked as shipped, but the email to the shipping company could not be sent. Please send them the details yourself and mark the order as delivered when they deliver it.'
+      : 'Order status updated successfully',
+    order,
+    ...(courierEmailSent !== undefined ? { courierEmailSent } : {}),
+  })
 }
 
 // ================================ settings ================================

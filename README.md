@@ -16,6 +16,8 @@ The front end and the back end are deployed on **Vercel** as two separate projec
 
 ### Customers
 * Browse all approved stores, search them and filter them by specialization.
+* Search the whole marketplace from the navigation bar by product, store, category or store type, with live suggestions while typing and a full results page.
+* Open the **categories** menu in the navigation bar, pick a store type (for example Supplements), then a category (for example Creatine) to see that category's products from all stores in one page.
 * Open a store page, browse its categories and products, then search and sort them.
 * Log in with a username and password or a Google account. Registration is confirmed with an email code (OTP), and a forgotten password can be reset by email.
 * Add products from different stores to one cart. A guest cart is moved to the account after login.
@@ -45,29 +47,33 @@ The front end and the back end are deployed on **Vercel** as two separate projec
 |---|---|
 | ![Home page](docs/screenshots/01-home.jpg) | ![All stores](docs/screenshots/02-stores.jpg) |
 
-| Product page | Login |
+| Marketplace search (live suggestions) | Categories menu |
 |---|---|
-| ![Product page](docs/screenshots/03-product.jpg) | ![Login](docs/screenshots/04-login.jpg) |
+| ![Marketplace search](docs/screenshots/03-search.jpg) | ![Categories menu](docs/screenshots/04-categories-menu.jpg) |
 
-| Checkout (cash on delivery) | My orders |
+| One category from all stores | Product page |
 |---|---|
-| ![Checkout](docs/screenshots/05-checkout.jpg) | ![My orders](docs/screenshots/06-my-orders.jpg) |
+| ![Category from all stores](docs/screenshots/05-browse-category.jpg) | ![Product page](docs/screenshots/06-product.jpg) |
 
-| Store application | Seller dashboard |
+| Login | Checkout (cash on delivery) |
 |---|---|
-| ![Store application](docs/screenshots/07-create-store.jpg) | ![Seller dashboard](docs/screenshots/08-seller-dashboard.jpg) |
+| ![Login](docs/screenshots/07-login.jpg) | ![Checkout](docs/screenshots/08-checkout.jpg) |
 
-| Seller products | Store orders |
+| My orders | Store application |
 |---|---|
-| ![Seller products](docs/screenshots/09-seller-products.jpg) | ![Store orders](docs/screenshots/10-store-orders.jpg) |
+| ![My orders](docs/screenshots/09-my-orders.jpg) | ![Store application](docs/screenshots/10-create-store.jpg) |
 
-| Admin overview | Reviewing a store application |
+| Seller dashboard | Seller products |
 |---|---|
-| ![Admin overview](docs/screenshots/11-admin-overview.jpg) | ![Store approval](docs/screenshots/12-store-approval.jpg) |
+| ![Seller dashboard](docs/screenshots/11-seller-dashboard.jpg) | ![Seller products](docs/screenshots/12-seller-products.jpg) |
 
-| Users management | |
+| Store orders | Admin overview |
 |---|---|
-| ![Users management](docs/screenshots/13-admin-users.jpg) | |
+| ![Store orders](docs/screenshots/13-store-orders.jpg) | ![Admin overview](docs/screenshots/14-admin-overview.jpg) |
+
+| Reviewing a store application | Users management |
+|---|---|
+| ![Store approval](docs/screenshots/15-store-approval.jpg) | ![Users management](docs/screenshots/16-admin-users.jpg) |
 
 ---
 

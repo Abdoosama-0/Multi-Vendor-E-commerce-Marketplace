@@ -340,6 +340,39 @@ const addToCart = async (req, res) => {
   return res.status(200).json({ message: 'Added to cart successfully', quantity: wanted })
 }
 
+// Moves a guest cart (kept in the browser) into the account cart after a login that cannot
+// send it with the request, such as Google sign-in. Same rule as the normal login: a product
+// already in the account takes the guest quantity. Only products on sale in approved stores are
+// kept, and each quantity is limited to the stock.
+const mergeCart = async (req, res) => {
+  const items = Array.isArray(req.body?.cart) ? req.body.cart.slice(0, 100) : null
+  if (!items) return res.status(400).json({ message: 'wrong data' })
+
+  const wanted = new Map()
+  for (const item of items) {
+    const id = String(item?.productId?._id ?? item?.productId ?? '')
+    const qty = Number(item?.quantity)
+    if (isObjectId(id) && Number.isInteger(qty) && qty >= 1 && qty <= MAX_QTY) wanted.set(id, qty)
+  }
+
+  const user = await User.findById(req.userId)
+  if (!user) return res.status(404).json({ message: 'user not found' })
+  if (wanted.size === 0) return res.status(200).json({ message: 'Nothing to merge', added: 0 })
+
+  const products = await Product.find({ _id: { $in: [...wanted.keys()] }, isDeleted: false }).populate('store', 'status')
+  let added = 0
+  for (const p of products) {
+    if (!p.store || p.store.status !== STORE_STATUS.APPROVED || p.quantity < 1) continue
+    const qty = Math.min(wanted.get(String(p._id)), p.quantity)
+    const existingItem = user.cart.find((item) => item.productId.toString() === String(p._id))
+    if (existingItem) existingItem.quantity = qty
+    else user.cart.push({ productId: p._id, quantity: qty })
+    added++
+  }
+  await user.save()
+  return res.status(200).json({ message: 'Cart merged', added })
+}
+
 // Increases a cart item's quantity
 const increaseQuantity = async (req, res) => {
   const { productId } = req.body || {}
@@ -587,7 +620,7 @@ const logout = (req, res) => {
 
 
 module.exports={
-  order, welcomeUser, address, cart, addToCart, clearCart, logout, addresses,
+  order, welcomeUser, address, cart, addToCart, mergeCart, clearCart, logout, addresses,
   cancelOrder, increaseQuantity, decreaseQuantity, deleteFromCart,
   userData, updateUserData, deleteAddress, updateAddress, getAddressById,
   getUserOrders, restoreOrder

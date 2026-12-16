@@ -115,6 +115,38 @@ const notifyOrderPlaced = (customer, entries) =>
     })
   })
 
+// order must have userId (name, email, phone) and store (name, owner name / email) populated.
+// When an order is shipped: sends the delivery request to the shipping company
+// and tells the customer. Returns the result of the shipping company email.
+const notifyOrderShipped = (order, confirmUrl, expiresAt) =>
+  safe(async () => {
+    const customer = order.userId
+    const store = order.store
+    const ordersUrl = `${templates.frontUrl()}/userOrders`
+    await safe(() => sendMail({ to: customer.email, ...templates.orderShipped({ customer, store, order, ordersUrl }) }))
+    return sendMail({ to: order.courierEmail, ...templates.courierShipment({ store, order, customer, confirmUrl, expiresAt }) })
+  })
+
+// When an order is delivered: tells the customer and, if the shipping company confirmed it, the store owner
+const notifyOrderDelivered = (order) =>
+  safe(async () => {
+    const customer = order.userId
+    const store = order.store
+    const jobs = [
+      sendMail({ to: customer.email, ...templates.orderDelivered({ customer, store, order, ordersUrl: `${templates.frontUrl()}/userOrders` }) }),
+    ]
+    if (order.deliveredBy === 'courier' && store.owner && store.owner.email) {
+      jobs.push(
+        sendMail({
+          to: store.owner.email,
+          ...templates.orderDeliveredSeller({ store, owner: store.owner, order, customer, ordersUrl: `${templates.frontUrl()}/dashboard/orders/${order._id}` }),
+        })
+      )
+    }
+    await Promise.allSettled(jobs)
+    return { success: true }
+  })
+
 module.exports = {
   adminRecipients,
   notifyAdminNewApplication,
@@ -123,4 +155,6 @@ module.exports = {
   notifyOwnerSuspended,
   notifyOwnerReactivated,
   notifyOrderPlaced,
+  notifyOrderShipped,
+  notifyOrderDelivered,
 }

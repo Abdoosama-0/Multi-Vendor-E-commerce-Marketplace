@@ -154,70 +154,68 @@ const verifyOtp = async (req, res) => {
 };
 
 // Emails a password reset link (valid for 3 minutes)
+const RESET_TTL_SECONDS = 60 * 15 // the reset link works for 15 minutes
+
 const forgetPassword = async (req, res) => {
-  const { email } = req.body
-  if (!email) {
-    return res.status(400).json({ message: "Email is required" });
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : ''
+    if (!email) {
+      return res.status(400).json({ message: "Email is required" });
+    }
+    const isUser = await User.findOne({ email })
+    if (!isUser) {
+      return res.status(404).json({ message: "email not found" })
+    }
+    const token = crypto.randomBytes(32).toString("hex");
+    await redis.set(`reset:${token}`, email, { EX: RESET_TTL_SECONDS });
+
+    // FRONT_URL is the site address; without it the link would start with "undefined"
+    const frontUrl = (process.env.FRONT_URL || 'http://localhost:3000').replace(/\/$/, '')
+    const linkUrl = `${frontUrl}/auth/recreatePassword?token=${token}`;
+    const response = await sendEmailWithLink(email, "Reset password", "click here to Reset password", linkUrl);
+
+    if (!response.success) {
+      await redis.del(`reset:${token}`);
+      return res.status(500).json({ message: "Failed to send the email, please try again later" });
+    }
+    return res.status(200).json({ message: "Email sent successfully. If you do not see it in your inbox, please check your spam or junk folder." });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Server error" });
   }
-  const isUser = await User.findOne({email})
-  if (!isUser){
-  return res.status(404).json({message:"email not found"})
-}  
-const token = crypto.randomBytes(32).toString("hex");
-await redis.set(
-  `reset:${token}`,
-  email,
-  { EX: 60 * 3 } // expires after 3 minutes
-);
-
-
-const subject = "Reset password";
-const linkText = "click here to Reset password";
-const linkUrl = `${process.env.FRONT_URL}/auth/recreatePassword?token=${token}`;
-
-const response = await sendEmailWithLink(email, subject, linkText, linkUrl);
-
-if (response.success) {
-  return res.status(200).json({ message: "Email sent successfully. If you do not see it in your inbox, please check your spam or junk folder." });
-} else {
-  console.log(response.error)
-  return res.status(500).json({ message: "Failed to send email"  ,error:response.error});
-  
-}
 }
 
 // Changes the password using the token from the link
 const recreatePassword = async (req, res) => {
-  const { token } = req.query;
-  if (!token) {
-    return res.status(400).json({ message: "Token is required" });
+  try {
+    const token = typeof req.query.token === 'string' ? req.query.token : ''
+    if (!token) {
+      return res.status(400).json({ message: "Token is required" });
+    }
+    const email = await redis.get(`reset:${token}`);
+    if (!email) {
+      return res.status(400).json({ message: "This reset link is invalid or has expired, please request a new one" });
+    }
+
+    const { newPassword } = req.body
+    if (typeof newPassword !== 'string' || !validator.isStrongPassword(newPassword)) {
+      return res.status(400).json({ message: "Password must be at least 8 characters long and include at least 1 lowercase letter, 1 uppercase letter, 1 number, and 1 special character." })
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).json({ message: "Email not found" });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+    await redis.del(`reset:${token}`); // the link can be used only once
+
+    return res.status(200).json({ message: "password recreated successfully, go back to login page" })
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: "Server error" });
   }
-  const email = await redis.get(`reset:${token}`);
-  if (!email) {
-    return res.status(400).json({ message: "Invalid or expired token" });
-  }
-
-
-  const { newPassword } = req.body
-
-
-  const user = await User.findOne({ email });
-  if (!user) {
-    return res.status(400).json({ message: "Email not found" });
-  }
-
-  //===================================================================check password=============================================
-  if (!validator.isStrongPassword(newPassword)) {
-    return res.status(400).json({ message: "Password must be at least 8 characters long and include at least 1 lowercase letter, 1 uppercase letter, 1 number, and 1 special character." })
-  }
-  //================================================================================================================
-  const hashedPassword = await bcrypt.hash(newPassword, 10);
-  user.password = hashedPassword;
-  await user.save();
-  await redis.del(`reset:${token}`); 
-
-  return res.status(200).json({ message: "password recreated successfully, go back to login page" })
-
 }
 
 //=========================================================================

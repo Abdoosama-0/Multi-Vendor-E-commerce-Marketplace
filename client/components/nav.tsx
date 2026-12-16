@@ -2,9 +2,11 @@
 'use client'
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import MobNav from "./mobNavMenu";
+import SearchBar from "./searchBar";
+import CategoriesMenu from "./categoriesMenu";
 import { MdOutlineDashboard, MdOutlineStorefront, MdOutlineAdminPanelSettings } from "react-icons/md";
 import { AiOutlineShoppingCart } from "react-icons/ai";
 import { BsClipboardCheck } from "react-icons/bs";
@@ -12,7 +14,7 @@ import { FiLogIn, FiLogOut, FiUser } from "react-icons/fi";
 import { api } from "@/lib/api";
 
 // First URL segments that are app routes, i.e. NOT a storefront slug.
-const APP_ROUTES = new Set(['', 'admin', 'dashboard', 'auth', 'cart', 'userdata', 'userorders', 'create-store', 'stores'])
+const APP_ROUTES = new Set(['', 'admin', 'dashboard', 'auth', 'cart', 'userdata', 'userorders', 'create-store', 'stores', 'search', 'browse', 'delivery'])
 type Brand = { slug: string; name: string; logo: string }
 const brandCache = new Map<string, Brand | null>()
 
@@ -24,6 +26,8 @@ export default function Nav() {
   const [role, setRole] = useState<string>('CUSTOMER')
   const [store, setStore] = useState<{ status: string; slug: string } | null>(null)
   const [clicked, setClicked] = useState(false)
+  const [confirmOut, setConfirmOut] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   // Inside a storefront (/<slug>, /<slug>/products/...) the navbar is branded with that store.
   const seg = (usePathname() || '/').split('/')[1]?.toLowerCase() ?? ''
@@ -48,6 +52,16 @@ export default function Nav() {
     // The role always comes from the server; localStorage is only a hint for the cart code.
     api('/auth/me').then((r) => {
       if (r.ok) {
+        // A guest cart can still be in the browser after a Google login (that login cannot send it);
+        // move it into the account, then reload the cart page so it shows the merged items.
+        const guestCart = JSON.parse(localStorage.getItem('cart') || '[]')
+        if (Array.isArray(guestCart) && guestCart.length > 0) {
+          api('/mergeCart', { method: 'POST', body: { cart: guestCart } }).then((m) => {
+            if (!m.ok) return
+            localStorage.removeItem('cart')
+            if (window.location.pathname === '/cart') window.location.reload()
+          })
+        }
         localStorage.setItem('isLogged', 'true')
         setIsLogged(true)
         setRole(r.data.user?.role || 'CUSTOMER')
@@ -59,11 +73,26 @@ export default function Nav() {
     })
   }, [])
 
-  // Logs out
-  const handleLogout = async (e: React.MouseEvent<HTMLElement>) => {
+  // Asks for confirmation before logging out
+  const handleLogout = (e: React.MouseEvent<HTMLElement>) => {
     e.preventDefault();
+    setClicked(false);
+    setConfirmOut(true);
+  };
+
+  // Closes the confirmation with the Escape key
+  useEffect(() => {
+    if (!confirmOut) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !loggingOut) setConfirmOut(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [confirmOut, loggingOut])
+
+  // Logs out after the user answers "Yes"
+  const doLogout = async () => {
+    setLoggingOut(true)
     const r = await api('/logout', { method: 'POST' })
-    if (!r.ok) { alert(r.data.message); return }
+    if (!r.ok) { setLoggingOut(false); setConfirmOut(false); alert(r.data.message); return }
     localStorage.setItem('isLogged', 'false');
     localStorage.removeItem('isAdmin');
     window.location.href = '/';
@@ -96,6 +125,9 @@ export default function Nav() {
     links.push({ href: '/auth/login', label: 'login', title: 'log in', icon: <FiLogIn /> })
   }
 
+  // with many links (signed in), show only icons until 2xl so the search bar keeps its width
+  const labelClass = links.length > 3 ? 'hidden 2xl:inline' : 'hidden xl:inline'
+
   return (
     <main className="relative top-0 left-0 w-full h-[64px] bg-slate-900 border-b-2 border-slate-400/20 shadow-xl z-40 flex items-center text-2xl text-white font-bold justify-between">
       <div className="ml-10 w-fit">
@@ -116,20 +148,35 @@ export default function Nav() {
         )}
       </div>
 
-      <div className="hidden lg:flex mr-10 justify-end items-center w-full gap-8">
+      <div className="hidden lg:flex mr-6 xl:mr-10 justify-end items-center w-full min-w-0 gap-5 xl:gap-8">
+        <Suspense fallback={null}><SearchBar className="flex-1 min-w-0 max-w-md ml-6" /></Suspense>
+        <CategoriesMenu />
         {links.map((l) => (
           <Link key={l.href} className="hover:text-indigo-400 flex items-center gap-1" title={l.title} href={l.href}>
-            {l.icon}<span>{l.label}</span>
+            {l.icon}<span className={labelClass}>{l.label}</span>
           </Link>
         ))}
         {isLogged && (
           <h1 className="hover:text-indigo-400 cursor-pointer flex items-center gap-1" title="Log out" onClick={handleLogout}>
-            <FiLogOut /><span>Log out</span>
+            <FiLogOut /><span className={labelClass}>Log out</span>
           </h1>
         )}
       </div>
 
       <MobNav links={links} isLogged={isLogged} logout={handleLogout} clicked={clicked} setClicked={setClicked} />
+
+      {confirmOut && (
+        <div onClick={() => !loggingOut && setConfirmOut(false)} className="fixed inset-0 z-50 bg-slate-900/90 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} role="alertdialog" aria-modal="true" aria-labelledby="logout-title" className="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 text-center">
+            <FiLogOut className="mx-auto text-4xl text-red-500 mb-3" aria-hidden="true" />
+            <h2 id="logout-title" className="text-lg font-bold text-slate-800 mb-6">Are you sure you want to log out?</h2>
+            <div className="flex gap-3 justify-center">
+              <button type="button" onClick={doLogout} disabled={loggingOut} className="px-6 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-base font-semibold cursor-pointer disabled:opacity-60">{loggingOut ? 'Logging out...' : 'Yes'}</button>
+              <button type="button" onClick={() => setConfirmOut(false)} disabled={loggingOut} autoFocus className="px-6 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-base font-semibold cursor-pointer">No</button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

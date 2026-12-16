@@ -40,7 +40,7 @@ export default function VerifyOtpClient() {
       }
 
       alert("registered successfully please login");
-      router.push("/login");
+      router.push("/auth/login");
     } catch {
       setError("Network error");
     } finally {

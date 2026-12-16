@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import BuyForm from "./buyform";
-import { useRouter } from "next/navigation";
+import LoginRequiredDialog from "@/components/loginRequiredDialog";
 
 import AddToCartButton from "@/app/[storeSlug]/components/addToCartButton";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
@@ -31,7 +31,7 @@ export default function ProductDetails({
   slug,
   store,
 }: ProductDetailsProps) {
-  const router = useRouter();
+  const [needLogin, setNeedLogin] = useState<boolean>(false);
   const [buyClicked, setBuyClicked] = useState<boolean>(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -149,7 +149,7 @@ export default function ProductDetails({
               onClick={() => {
              
                 if (localStorage.getItem("isLogged") !== "true") {
-                  router.push("/auth/login");
+                  setNeedLogin(true);
                 } else {
                   setBuyClicked(true);
                 }
@@ -158,6 +158,7 @@ export default function ProductDetails({
             >
                 buy now
               </button>
+              <LoginRequiredDialog open={needLogin} onClose={() => setNeedLogin(false)} />
             
     
           </div>
