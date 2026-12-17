@@ -6,7 +6,7 @@ The client is built with Next.js, React and TypeScript, and the server is a REST
 
 ## 🌐 Live Demo
 
-**[https://multi-vendor-e-commerce-marketplace-teal.vercel.app/](https://multi-vendor-e-commerce-marketplace-teal.vercel.app/)**
+**[https://multi-vendor-e-commerce-marketplace-cyan.vercel.app/](https://multi-vendor-e-commerce-marketplace-cyan.vercel.app/)**
 
 The front end and the back end are deployed on **Vercel** as two separate projects, and the database is hosted on **MongoDB Atlas**.
 
@@ -121,7 +121,7 @@ Main pages: `/` marketplace, `/stores` all stores, `/<storeSlug>` storefront, `/
 ## 🚀 Getting Started (local)
 
 ### Requirements
-* [Node.js](https://nodejs.org/) 20 or 24
+* [Node.js](https://nodejs.org/) 24 (npm is installed with it). After installing, open a new terminal so the `node` and `npm` commands are found.
 * [MongoDB](https://www.mongodb.com/try/download/community) running locally, or a MongoDB Atlas connection string
 * [Redis](https://redis.io/) (used for the registration OTP and password-reset tokens), local or hosted
 * A Cloudinary account (image upload), a Gmail account with an app password (emails) and, optionally, Google OAuth credentials
